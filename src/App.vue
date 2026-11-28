@@ -15,10 +15,11 @@ import { type LoadStatus, useSections } from '@/composables/useSections'
 import { MAP_PROJECTION } from '@/map/config'
 import { itemAt } from '@/network/graph'
 import { formatDistance, lineBetween, lineEndPoints } from '@/network/routePoints'
+import { SNAPSHOT_DATE } from '@/network/sections'
 import { describeRoute } from '@/routing/describe'
 import { findRoute } from '@/routing/route'
 
-const { sections, status: loadStatus, errorMessage: loadError, load } = useSections(MAP_PROJECTION)
+const { sections, status: loadStatus, errorMessage: loadError, source, retrying, load } = useSections(MAP_PROJECTION)
 const model = useNetwork(sections)
 const { start, destination, clickTarget, message: selectionMessage, messageShown: selectionMessageShown, choose, chooseBoth, chooseOnMap, move, swap } = useRouteSelection()
 const statusMessage = useTemplateRef<HTMLParagraphElement>('statusMessage')
@@ -88,6 +89,16 @@ const statusText = computed(() => {
 			return `Stadtbahnnetz geladen: ${String(resolved.length)} Linien auf ${formatDistance(meters)} Strecke, ${String(places.length)} benannte Orte.`
 		}
 	}
+})
+
+/** On the map while the copy of the WFS is shown instead of the WFS itself. */
+const dataNotice = computed(() => {
+	if (source.value !== 'snapshot' || model.value.state !== 'ready') {
+		return undefined
+	}
+	return retrying.value
+		? { message: 'Der Kartenserver der Stadt Kiel wird erneut abgefragt …' }
+		: { cause: 'Der Kartenserver der Stadt Kiel ist nicht verfügbar.', message: `Gezeigt wird eine Kopie vom ${SNAPSHOT_DATE}.` }
 })
 
 /** The button disappears while loading, so focus moves to the status message instead of getting lost. */
@@ -208,9 +219,11 @@ function retry (): void {
 				:picking="rideStatus === 'idle' || rideStatus === 'arrived'"
 				:highlighted-line="highlightedLine === selectedLineId ? undefined : highlightedLine"
 				:hint="mapHint"
+				:data-notice="dataNotice"
 				@pick="chooseOnMap"
 				@move="move"
 				@pan="onMapPan"
+				@retry-data="load"
 			/>
 			<!-- Focusable, because on small screens the panel scrolls and must be scrollable by keyboard. -->
 			<aside

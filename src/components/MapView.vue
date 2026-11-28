@@ -32,6 +32,7 @@ import { dragPoint, isSamePoint, pickPoint, type RoutePoint } from '@/network/ro
 import { findRoute, type Route } from '@/routing/route'
 
 import MapHint from './MapHint.vue'
+import MapNotice from './MapNotice.vue'
 
 const props = defineProps<{
 	network: Network | undefined
@@ -47,6 +48,8 @@ const props = defineProps<{
 	highlightedLine: LineId | undefined
 	/** The endpoint to tell the user to set with a click, as long as start or destination is missing. */
 	hint: Endpoint | undefined
+	/** A notice about the Stadtbahn data, for example that a saved copy is shown; undefined if there is none. */
+	dataNotice: { readonly cause?: string, readonly message: string } | undefined
 }>()
 
 const emit = defineEmits<{
@@ -56,6 +59,8 @@ const emit = defineEmits<{
 	move: [endpoint: Endpoint, point: RoutePoint]
 	/** The user drags the map. */
 	pan: []
+	/** "Erneut versuchen" in the notice about the Stadtbahn data. */
+	retryData: []
 }>()
 
 /**
@@ -81,16 +86,17 @@ let map: OlMap | undefined
 
 /**
  * Padding for fitting the view, in pixels (top, right, bottom, left): a margin of `pixels`, plus the attributions,
- * which cover the bottom of the map, more so on phones, and the hint, while there is one, the top (MapHint.vue,
- * next to the map element).
+ * which cover the bottom of the map, more so on phones, and the overlay at the top, as far as the hint and the
+ * notices in it are shown (MapHint.vue, MapNotice.vue, next to the map element).
  */
 function fitPadding (pixels: number): [number, number, number, number] {
 	const attribution = mapElement.value?.querySelector<HTMLElement>('.ol-attribution')
-	const hint = props.hint && mapElement.value?.parentElement?.querySelector<HTMLElement>('.map-hint')
-	// The hint stands in the overlay at the top of the map; offsets, unlike its bounding box, ignore its slide-in.
-	const overlay = hint?.offsetParent
-	const hintBottom = hint ? (overlay instanceof HTMLElement ? overlay.offsetTop : 0) + hint.offsetTop + hint.offsetHeight : 0
-	return [pixels + hintBottom, pixels, pixels + (attribution?.offsetHeight ?? 0), pixels]
+	const overlay = mapElement.value?.parentElement?.querySelector<HTMLElement>('.map-overlay')
+	const hint = props.hint ? overlay?.querySelector<HTMLElement>('.map-hint') : undefined
+	const shown = [hint, ...overlay?.querySelectorAll<HTMLElement>('.map-notice:not(.app-visually-hidden)') ?? []]
+	// Offsets, unlike bounding boxes, ignore the slide-in of the hint.
+	const overlayBottom = Math.max(0, ...shown.map(item => item ? (overlay?.offsetTop ?? 0) + item.offsetTop + item.offsetHeight : 0))
+	return [pixels + overlayBottom, pixels, pixels + (attribution?.offsetHeight ?? 0), pixels]
 }
 
 /**
@@ -445,39 +451,18 @@ onBeforeUnmount(() => {
 			Das Formular „Start und Ziel“ bietet dieselbe Auswahl per Tastatur.
 			Wenn die Karte den Fokus hat, verschieben die Pfeiltasten die Karte, Plus und Minus zoomen.
 		</p>
-		<!-- At the top of the map: how to use it, and below that a notice when the background map cannot be loaded. -->
+		<!-- At the top of the map: how to use it, and below that notices when the data or the background map cannot be loaded. -->
 		<div class="map-overlay">
 			<MapHint :endpoint="hint" />
-			<!-- Always in the page, so that screen readers hear the message when it appears. -->
-			<div
-				class="map-notice"
-				:class="{ 'app-visually-hidden': !basemapNotice }"
-			>
-				<span
-					v-if="basemapNotice"
-					class="kern-icon kern-icon--warning map-notice__icon"
-					aria-hidden="true"
-				/>
-				<p
-					class="map-notice__message"
-					role="status"
-				>
-					{{ basemapNotice ? 'Die Hintergrundkarte ist nicht erreichbar.' : '' }}
-				</p>
-				<!-- Only the icon on narrow phones (KERN's kern-sr-only-mobile), where the notice would cover the map. -->
-				<button
-					v-if="basemapNotice"
-					class="kern-btn kern-btn--secondary kern-btn--small map-notice__retry"
-					type="button"
-					@click="retryBasemap"
-				>
-					<span
-						class="kern-icon kern-icon--autorenew"
-						aria-hidden="true"
-					/>
-					<span class="kern-label kern-sr-only-mobile">Erneut versuchen</span>
-				</button>
-			</div>
+			<MapNotice
+				:message="dataNotice?.message"
+				:cause="dataNotice?.cause"
+				@retry="emit('retryData')"
+			/>
+			<MapNotice
+				:message="basemapNotice ? 'Die Hintergrundkarte ist nicht erreichbar.' : undefined"
+				@retry="retryBasemap"
+			/>
 		</div>
 	</div>
 </template>
@@ -512,42 +497,6 @@ onBeforeUnmount(() => {
 	gap: var(--kern-metric-space-small);
 	align-items: center;
 	pointer-events: none;
-}
-
-/*
- * Like the status bar of the page, with the warning color of KERN: the map works, only its background is missing.
- * One row and the size of messages (14 px), so that it covers little of the map.
- */
-.map-notice {
-	display: flex;
-	gap: var(--kern-metric-space-small);
-	align-items: center;
-	max-width: 100%;
-	padding: var(--kern-metric-space-x-small) var(--kern-metric-space-small);
-	color: var(--kern-color-layout-text-default);
-	background: var(--kern-color-feedback-warning-background);
-	border: var(--kern-metric-border-width-light) solid var(--kern-color-layout-border);
-	border-left: var(--kern-metric-border-width-bold) solid var(--kern-color-feedback-warning);
-	border-radius: var(--kern-metric-border-radius-default);
-	box-shadow: var(--kern-shadow-elevation-low);
-	pointer-events: auto;
-}
-
-.map-notice__message {
-	flex: 1 1 auto;
-	margin: 0;
-	font-size: var(--kern-font-size-14);
-}
-
-.map-notice__retry {
-	flex: none;
-	margin: 0;
-}
-
-/* KERN colors its icons with a token it defines only inside its layer containers. */
-.map-notice__icon {
-	margin: 0;
-	background-color: var(--kern-color-layout-text-default);
 }
 
 /* Over a line, the pointer shows that a click chooses a point there; over start or destination, that they can be dragged. */

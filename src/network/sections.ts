@@ -3,11 +3,19 @@ import type { ProjectionLike } from 'ol/proj'
 import GeoJSON from 'ol/format/GeoJSON'
 import MultiLineString from 'ol/geom/MultiLineString'
 
+import snapshotUrl from '@/data/trassenabschnitte.geojson?url'
+
 import type { NetworkPart } from './graph'
 
 /** WFS of the city of Kiel with the planned Stadtbahn route sections (open data, CC BY 4.0). */
 const SECTIONS_WFS_URL = 'https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs/MapServer/WFSServer'
 const SECTIONS_TYPE_NAME = 'lhkiel:Trassenabschnitte'
+
+/**
+ * Day on which `src/data/trassenabschnitte.geojson` was saved: the unchanged answer of the WFS above, shipped with
+ * the app for when the WFS fails (the license, CC BY 4.0, allows it). To be changed together with the file.
+ */
+export const SNAPSHOT_DATE = '14.11.2026'
 
 /** Longest wait for the WFS, in milliseconds. Its answer is about 100 kB: a few seconds even on a slow phone network. */
 const WFS_TIMEOUT_MS = 15_000
@@ -88,6 +96,44 @@ export async function fetchSections (featureProjection: ProjectionLike, signal?:
 		throw failure(error, NOT_GEOJSON)
 	})
 	return readSections(data, featureProjection)
+}
+
+/** Where the sections come from: the WFS, or the copy of it shipped with the app. */
+export type SectionSource = 'wfs' | 'snapshot'
+
+export interface LoadedSections {
+	readonly sections: Section[]
+	readonly source: SectionSource
+}
+
+/** Loads the copy of the WFS answer that is shipped with the app. */
+async function fetchSnapshot (featureProjection: ProjectionLike, signal?: AbortSignal): Promise<Section[]> {
+	const response = await fetch(snapshotUrl, { signal })
+	if (!response.ok) {
+		throw new Error(`Status ${String(response.status)}`)
+	}
+	return readSections(await response.json(), featureProjection)
+}
+
+/**
+ * Loads the sections from the WFS, and if that fails, from the copy shipped with the app: the city's server is down
+ * for days at times (maintenance in November 2026), and without the sections the app shows nothing at all. A request
+ * cancelled by the caller is not replaced by the copy. If the copy fails as well, the error of the WFS is thrown,
+ * since that is the one the user can do something about (try again later).
+ */
+export async function loadSections (featureProjection: ProjectionLike, signal?: AbortSignal): Promise<LoadedSections> {
+	try {
+		return { sections: await fetchSections(featureProjection, signal), source: 'wfs' }
+	} catch (error) {
+		if (signal?.aborted) {
+			throw error
+		}
+		try {
+			return { sections: await fetchSnapshot(featureProjection, signal), source: 'snapshot' }
+		} catch (snapshotError) {
+			throw signal?.aborted ? snapshotError : error
+		}
+	}
 }
 
 /** Checks a GeoJSON answer of the WFS (in EPSG:4326) and turns it into sections in `featureProjection`. */

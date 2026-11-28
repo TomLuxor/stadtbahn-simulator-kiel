@@ -15,7 +15,7 @@ The page itself is in German and is called *Stadtbahn-Simulator Kiel*.
 - **The line list:** pointing at a line or focusing it washes out the other lines on the map; choosing it sets start and destination at its two ends, so it can be ridden from end to end.
 - **The route:** the one with the fewest changes, drawn on the map in the colors of its lines and described leg by leg in the side panel.
 - **The ride:** the map zooms to the start and follows a vehicle along the route. It stops at every change, and the part already travelled turns grey. The ride can be paused, stopped and run at three speeds; dragging the map pauses it, so you can look around. Departure, changes and arrival are announced to screen readers. With reduced motion, it shows one leg at a time without animation.
-- **When a service fails:** a message on the map says so and offers to try again. The Stadtbahn data counts as failed after 15 seconds without an answer; without the background map, lines and routes keep working.
+- **When a service fails:** a message on the map says so and offers to try again. The Stadtbahn data counts as failed after 15 seconds without an answer; the map then shows a copy of it saved on 14 November 2026 and says so (see [Data sources](#data-sources)). Without the background map, lines and routes keep working.
 - **Everywhere:** laptops and phones in portrait and landscape, a light and a dark theme that follow the system setting, the whole interface in German.
 
 ## How the route is found
@@ -35,6 +35,8 @@ The track the lines use has no loops (a tree, checked by a test), so there is on
 | Line network (which line runs on which sections) | *Trassenstudie für ein zukunftssicheres ÖPNV-System auf eigener Trasse*, final report, October 2022, section 2.3 ([PDF](https://www.kiel.de/de/umwelt_verkehr/_dokumente_kiel_bewegt_sich/endbericht/kiel_oepnv_system_endbericht_trassenstudie_fuer_ein_zukunftssicheres_oepnv_system_auf_eigener_trasse.pdf)) | Landeshauptstadt Kiel |
 
 No public service publishes the lines themselves or the stops. The application therefore builds a network graph from the route sections and lays the four lines of the final report onto it; their computed lengths match the official ones within 1.6 %. Start and destination can be any point on a line, or one of 23 named places (line ends, branch points and well-known places, not stops). Three of the place coordinates (CAU, Alfons-Jonas-Platz, Kurt-Schumacher-Platz) come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL), and the place names were checked against it.
+
+**If the WFS fails**, the app falls back on a copy of its answer from 14 November 2026 that it ships with ([`src/data/trassenabschnitte.geojson`](src/data/trassenabschnitte.geojson), unchanged; the tests use the same file), and a notice on the map gives the date of the copy. The city's server showed a maintenance page from 22 November 2026 for at least six days, and without the route sections the app would show no lines at all. It still asks the WFS first every time, so the copy only bridges an outage and the live data stays the source.
 
 ## Tech stack
 
