@@ -43,6 +43,81 @@ body {
 	height: 100dvh;
 }
 
+/*
+ * The page without JavaScript (index.html): what people with JavaScript turned off see, and what search engines
+ * and other programs read that do not run the app. The app replaces it when it starts; browsers that run scripts
+ * hide it until then, in CSS alone, so that it does not flash up before the app. The header looks like the app's.
+ */
+@media (scripting: enabled) {
+	.app-static {
+		display: none;
+	}
+}
+
+.app-static {
+	grid-row: 1 / -1;
+}
+
+.app-static__header {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--kern-metric-space-x-small) var(--kern-metric-space-small);
+	align-items: center;
+	padding: var(--kern-metric-space-small) var(--kern-metric-space-default);
+	border-bottom: var(--kern-metric-border-width-bold) solid var(--app-color-signal);
+}
+
+.app-static__logo {
+	flex: none;
+}
+
+.app-static__title {
+	margin: 0;
+	font-size: var(--kern-typography-font-size-large-static);
+	font-weight: var(--kern-typography-font-weight-semi-bold);
+	line-height: 1.2;
+}
+
+.app-static__note {
+	margin: 0 0 0 auto;
+	color: var(--kern-color-layout-text-muted);
+	font-size: var(--kern-font-size-14);
+}
+
+.app-static__main {
+	max-width: 48rem;
+	padding: var(--kern-metric-space-default);
+}
+
+.app-static__lead {
+	margin-top: 0;
+	font-size: var(--kern-typography-font-size-medium-static);
+}
+
+/* Like the notices on the map, with KERN's info color: nothing is broken, the simulator only needs JavaScript. */
+.app-static__notice {
+	padding: var(--kern-metric-space-small) var(--kern-metric-space-default);
+	background: var(--kern-color-feedback-info-background);
+	border: var(--kern-metric-border-width-light) solid var(--kern-color-layout-border);
+	border-left: var(--kern-metric-border-width-bold) solid var(--kern-color-feedback-info);
+	border-radius: var(--kern-metric-border-radius-default);
+}
+
+.app-static__heading {
+	margin: var(--kern-metric-space-large) 0 var(--kern-metric-space-small);
+	font-size: var(--kern-typography-font-size-medium-static);
+	font-weight: var(--kern-typography-font-weight-semi-bold);
+	line-height: 1.3;
+}
+
+.app-static__list {
+	padding-left: var(--kern-metric-space-default);
+}
+
+.app-static__list > li + li {
+	margin-top: var(--kern-metric-space-x-small);
+}
+
 a {
 	color: var(--kern-color-action-default);
 }

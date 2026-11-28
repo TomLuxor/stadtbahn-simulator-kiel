@@ -3,7 +3,34 @@
 	<head>
 		<meta charset="UTF-8">
 		<meta name="viewport" content="width=device-width, initial-scale=1.0">
-		<meta name="description" content="Simulierte Fahrten auf dem geplanten Stadtbahnnetz in Kiel.">
+		<title>Stadtbahn-Simulator Kiel – geplante Linien auf der Karte</title>
+		<meta name="description" content="Die geplanten Linien der Stadtbahn Kiel auf einer Karte: Start und Ziel wählen, Route finden, auch mit Umstieg, Fahrt simulieren. Ein studentisches Projekt.">
+		<!-- The address of the page, for search engines; the app is published only there. -->
+		<link rel="canonical" href="https://tomluxor.github.io/kiel-transit-route-simulator/">
+		<!-- Link previews in messengers and social networks (Open Graph), which need absolute URLs. -->
+		<meta property="og:type" content="website">
+		<meta property="og:url" content="https://tomluxor.github.io/kiel-transit-route-simulator/">
+		<meta property="og:locale" content="de_DE">
+		<meta property="og:site_name" content="Stadtbahn-Simulator Kiel">
+		<meta property="og:title" content="Stadtbahn-Simulator Kiel">
+		<meta property="og:description" content="Die geplanten Linien der Stadtbahn Kiel auf einer Karte: Start und Ziel wählen, Route finden, auch mit Umstieg, Fahrt simulieren. Ein studentisches Projekt.">
+		<meta property="og:image" content="https://tomluxor.github.io/kiel-transit-route-simulator/og-image.jpg">
+		<meta property="og:image:type" content="image/jpeg">
+		<meta property="og:image:width" content="1200">
+		<meta property="og:image:height" content="630">
+		<meta property="og:image:alt" content="Links der Titel Stadtbahn-Simulator Kiel mit den Liniennummern 1 bis 4, rechts eine Karte von Kiel mit den vier geplanten Stadtbahnlinien in Blau, Orange, Grün und Violett.">
+		<meta name="twitter:card" content="summary_large_image">
+		<!-- The WFS and the background WMS: connected while the app loads. Both are asked without credentials (CORS). -->
+		<link
+			rel="preconnect"
+			href="https://ims.kiel.de"
+			crossorigin
+		>
+		<link
+			rel="preconnect"
+			href="https://sgx.geodatenzentrum.de"
+			crossorigin
+		>
 		<link
 			rel="icon"
 			href="/favicon.ico"
@@ -15,10 +42,139 @@
 			type="image/svg+xml"
 		>
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-		<title>Stadtbahn-Simulator Kiel</title>
+		<!-- For search engines: what the page is, what it is about and which data it is based on (schema.org). -->
+		<script type="application/ld+json">
+			{
+				"@context": "https://schema.org",
+				"@type": "WebApplication",
+				"name": "Stadtbahn-Simulator Kiel",
+				"url": "https://tomluxor.github.io/kiel-transit-route-simulator/",
+				"image": "https://tomluxor.github.io/kiel-transit-route-simulator/og-image.jpg",
+				"description": "Die geplanten Linien der Stadtbahn Kiel auf einer Karte: Start und Ziel wählen, Route finden, auch mit Umstieg, Fahrt simulieren. Ein studentisches Projekt.",
+				"inLanguage": "de",
+				"isAccessibleForFree": true,
+				"browserRequirements": "Benötigt JavaScript.",
+				"about": {
+					"@type": "Thing",
+					"name": "Stadtbahn Kiel",
+					"sameAs": "https://de.wikipedia.org/wiki/Stadtbahn_Kiel"
+				},
+				"spatialCoverage": {
+					"@type": "City",
+					"name": "Kiel",
+					"sameAs": "https://de.wikipedia.org/wiki/Kiel"
+				},
+				"isBasedOn": [
+					{
+						"@type": "Dataset",
+						"name": "Stadtbahn Kiel – Trassenabschnitte",
+						"url": "https://www.geoportal.de/info/8ae2e3a0-23ff-4551-b71f-3dba6972cb4b",
+						"license": "https://creativecommons.org/licenses/by/4.0/",
+						"creator": {
+							"@type": "GovernmentOrganization",
+							"name": "Landeshauptstadt Kiel"
+						}
+					},
+					{
+						"@type": "Report",
+						"name": "Trassenstudie für ein zukunftssicheres ÖPNV-System auf eigener Trasse, Endbericht",
+						"datePublished": "2022-10",
+						"url": "https://www.kiel.de/de/umwelt_verkehr/_dokumente_kiel_bewegt_sich/endbericht/kiel_oepnv_system_endbericht_trassenstudie_fuer_ein_zukunftssicheres_oepnv_system_auf_eigener_trasse.pdf",
+						"publisher": {
+							"@type": "GovernmentOrganization",
+							"name": "Landeshauptstadt Kiel"
+						}
+					},
+					{
+						"@type": "Map",
+						"name": "basemap.de Web Raster",
+						"url": "https://basemap.de",
+						"license": "https://creativecommons.org/licenses/by/4.0/",
+						"creator": {
+							"@type": "Organization",
+							"name": "GeoBasis-DE / BKG"
+						}
+					}
+				],
+				"softwareHelp": {
+					"@type": "CreativeWork",
+					"name": "README",
+					"url": "https://github.com/TomLuxor/kiel-transit-route-simulator#readme",
+					"inLanguage": "en"
+				}
+			}
+		</script>
 	</head>
 	<body>
-		<div id="app"></div>
+		<div id="app">
+			<!--
+				The page without JavaScript: for people who turned it off, and for search engines and other programs that
+				read the page without running it. Browsers that run scripts hide it (main.css), and the app replaces it.
+				The lines are those of src/data/lines.ts; a test checks that both agree.
+			-->
+			<div class="app-static">
+				<header class="app-static__header">
+					<svg
+						class="app-static__logo"
+						viewBox="0 0 32 32"
+						width="32"
+						height="32"
+						aria-hidden="true"
+						focusable="false"
+					>
+						<rect
+							width="32"
+							height="32"
+							rx="6"
+							fill="#f8cf00"
+						></rect>
+						<path
+							d="M8 23 L14 15 L19 18 L24 9"
+							fill="none"
+							stroke="#000"
+							stroke-width="3"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						></path>
+						<circle
+							cx="8"
+							cy="23"
+							r="3.5"
+							fill="#000"
+						></circle>
+						<circle
+							cx="24"
+							cy="9"
+							r="3.5"
+							fill="#f8cf00"
+							stroke="#000"
+							stroke-width="2.5"
+						></circle>
+					</svg>
+					<h1 class="app-static__title">Stadtbahn-Simulator Kiel</h1>
+					<p class="app-static__note">Studentisches Projekt</p>
+				</header>
+				<main class="app-static__main">
+					<p class="app-static__lead">Kiel plant eine Stadtbahn. Dieser Simulator zeigt die vier geplanten Linien auf einer Karte. Du wählst Start und Ziel, auf derselben Linie oder auf verschiedenen, und die Karte fährt die Route ab, mit Umstieg, wenn sie einen braucht.</p>
+					<p class="app-static__notice">Der Simulator braucht JavaScript. Schalte es ein, um ihn zu nutzen.</p>
+					<h2 class="app-static__heading">Die geplanten Linien</h2>
+					<ul class="app-static__list">
+						<li><strong>Linie 1</strong> (15,7 km): HAW Kiel – Wellingdorf – Gaarden – Hauptbahnhof – Holtenauer Straße – CAU – Suchsdorf</li>
+						<li><strong>Linie 2</strong> (13,2 km): Elmschenhagen – Preetzer Straße – Gaarden – Hauptbahnhof – Holtenauer Straße – Wik</li>
+						<li><strong>Linie 3</strong> (15,6 km): Dietrichsdorf – Wellingdorf – Gaarden-Ost – Hauptbahnhof – Kronshagener Weg – Mettenhof</li>
+						<li><strong>Linie 4</strong> (9,5 km): Berufsbildungszentrum Gaarden – Hauptbahnhof – Holtenauer Straße – CAU – Projensdorf</li>
+					</ul>
+					<p>Alle vier Linien fahren gemeinsam von der Andreas-Gayk-Straße über den Hauptbahnhof bis Karlstal. Deshalb braucht jede Route höchstens einen Umstieg.</p>
+					<h2 class="app-static__heading">Daten</h2>
+					<ul class="app-static__list">
+						<li>Strecke: <a href="https://www.geoportal.de/info/8ae2e3a0-23ff-4551-b71f-3dba6972cb4b">Stadtbahn-Trassenabschnitte der Landeshauptstadt Kiel</a> (WFS), CC BY 4.0</li>
+						<li>Linien: <a href="https://www.kiel.de/de/umwelt_verkehr/_dokumente_kiel_bewegt_sich/endbericht/kiel_oepnv_system_endbericht_trassenstudie_fuer_ein_zukunftssicheres_oepnv_system_auf_eigener_trasse.pdf">Trassenstudie für ein zukunftssicheres ÖPNV-System auf eigener Trasse</a>, Endbericht, Oktober 2022</li>
+						<li>Hintergrundkarte: <a href="https://basemap.de">basemap.de</a> (WMS), © GeoBasis-DE / BKG (2026), CC BY 4.0</li>
+					</ul>
+					<p>Ein studentisches Projekt im Kurs „Geographical Web Applications“ der HAW Kiel, kein Angebot der Landeshauptstadt Kiel. <a href="https://github.com/TomLuxor/kiel-transit-route-simulator">Quellcode und Dokumentation auf GitHub</a></p>
+				</main>
+			</div>
+		</div>
 		<script type="module" src="/src/main.ts"></script>
 	</body>
 </html>

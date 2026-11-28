@@ -84,7 +84,7 @@ npm run build
 npm run preview
 ```
 
-Then run Lighthouse from Chrome's DevTools on <http://localhost:4173/>, or on the live site.
+Then run Lighthouse from Chrome's DevTools on <http://localhost:4173/>, or on the live site. Like GitHub Pages, the local server answers paths without a file with 404 (`appType: 'mpa'` in `vite.config.ts`), so Lighthouse finds the same files there as on the live site.
 
 ### Contrast below 3:1 on purpose
 
@@ -94,6 +94,19 @@ In two states, the map draws lines with less than the 3:1 contrast that WCAG 1.4
 - While a route is shown, the rest of the network is dimmed behind it.
 
 Both are context, not content. They point out the line or the route that matters at that moment, and that line or route keeps its full contrast. The washed-out lines come back as soon as the pointer or the focus leaves that line in the list, and every line is also named there.
+
+## Search engines and link previews
+
+The app builds itself with JavaScript. So `index.html` carries what search engines, link previews and language models need without running it:
+
+- **Title and description** use the words people search for (Stadtbahn Kiel, Linien, Karte) and say that this is a student project, so it is not mistaken for the city's own pages.
+- **A page without JavaScript:** a short description, the four lines, the data sources and a note that the simulator needs JavaScript. Programs that read the HTML without running it see the same. Browsers that run scripts hide it with CSS alone (`@media (scripting: enabled)`), so it never flashes up, and the app replaces it when it starts.
+- **Link previews** (Open Graph) with title, description and a preview image of the network ([`public/og-image.jpg`](public/og-image.jpg), 1200 × 630 pixels, with the attribution of the map).
+- **Canonical URL and structured data** (schema.org `WebApplication`): the address of the app, its topic and the data it is based on.
+- **[`llms.txt`](public/llms.txt):** a Markdown summary for language models, following [llmstxt.org](https://llmstxt.org/).
+- **A faster start:** the browser connects to the WFS and the WMS while the app is still loading (`preconnect`).
+
+A test ([`src/__tests__/page.test.ts`](src/__tests__/page.test.ts)) keeps the lines in `index.html` and `llms.txt` in step with [`src/data/lines.ts`](src/data/lines.ts). It also checks that the preview image has the size the tags state. Lighthouse 13.6 on the production build, 28 November 2026: SEO 100, and 100 in its new category *Agentic Browsing* (50 before).
 
 ## Prerequisites
 
