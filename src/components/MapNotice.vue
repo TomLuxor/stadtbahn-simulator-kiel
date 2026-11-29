@@ -142,14 +142,4 @@ function close (): void {
 .map-notice__close .kern-icon {
 	background-color: var(--kern-color-action-default);
 }
-
-/* KERN outlines a button on every focus; like everywhere in the app, only keyboard focus is outlined. */
-.map-notice__close.kern-btn:focus {
-	outline: none;
-}
-
-.map-notice__close.kern-btn:focus-visible {
-	outline: var(--app-focus-outline);
-	outline-offset: 2px;
-}
 </style>

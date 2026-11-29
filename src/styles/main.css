@@ -144,6 +144,21 @@ a {
 }
 
 /*
+ * The same for KERN's buttons, which it outlines on every focus: after a tap on "Fahrt starten", for example,
+ * the outline stayed around "Anhalten". The selectors repeat KERN's, so they win by coming later.
+ */
+.kern-btn:not([disabled]):not([tabindex="-1"]):focus,
+.kern-btn:not([aria-disabled="true"]):not([tabindex="-1"]):focus {
+	outline: none;
+}
+
+.kern-btn:not([disabled]):not([tabindex="-1"]):focus-visible,
+.kern-btn:not([aria-disabled="true"]):not([tabindex="-1"]):focus-visible {
+	outline: var(--app-focus-outline);
+	outline-offset: 2px;
+}
+
+/*
  * Text for screen readers only, inside buttons with a visible label. KERN's kern-sr-only would do the same,
  * but KERN takes a button containing it for an icon-only button and fixes its width.
  */

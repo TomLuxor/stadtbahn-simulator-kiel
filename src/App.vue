@@ -346,16 +346,6 @@ function retry (): void {
 	background-color: var(--kern-color-action-default);
 }
 
-/* KERN outlines a button on every focus; like everywhere in the app, only keyboard focus is outlined. */
-.app-header__info.kern-btn:focus {
-	outline: none;
-}
-
-.app-header__info.kern-btn:focus-visible {
-	outline: var(--app-focus-outline);
-	outline-offset: 2px;
-}
-
 /* Logo: a route between two points on a signal-yellow plate, in the style of a transit sign. */
 .app-logo {
 	flex: none;
