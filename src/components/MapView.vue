@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import type { Coordinate } from 'ol/coordinate'
 import type MapBrowserEvent from 'ol/MapBrowserEvent'
+import type { FitOptions } from 'ol/View'
 
 import 'ol/ol.css'
 import { distance, equals } from 'ol/coordinate'
-import { boundingExtent, buffer, containsCoordinate } from 'ol/extent'
+import { boundingExtent, buffer, containsCoordinate, type Extent } from 'ol/extent'
 import { defaults as defaultInteractions } from 'ol/interaction/defaults'
 import PointerInteraction from 'ol/interaction/Pointer'
 import OlMap from 'ol/Map'
@@ -119,26 +120,14 @@ backgroundLayer.getSource()?.on('tileloadend', () => {
 const basemapNotice = computed(() => basemapFailed.value && props.lines.length > 0)
 
 /**
- * A notice was closed with its button. The focus goes to the map it covered, instead of getting lost. If the map
- * still shows the network as it was fitted, below the notice, the network now takes the room the notice took:
- * on a phone, a third of the map. A view the user has moved or zoomed stays as it is.
+ * A notice was closed with its button. The focus goes to the map it covered, instead of getting lost, and the
+ * network or route takes the room the notice took (on a phone, a third of the map), if the view is still as fitted.
  */
 async function onNoticeClose (): Promise<void> {
 	mapElement.value?.focus({ preventScroll: true })
-	const view = map?.getView()
-	const center = view?.getCenter()
-	const resolution = view?.getResolution()
-	if (!fittedView || !center || resolution === undefined) {
-		return
-	}
-	// Moved by less than a pixel, zoomed by a rounding error at most.
-	const unmoved = distance(center, fittedView.center) <= resolution &&
-		Math.abs(resolution - fittedView.resolution) <= fittedView.resolution * 1e-6
-	if (unmoved) {
-		// After the notice has left the page, so that the padding no longer makes room for it.
-		await nextTick()
-		fitNetwork(animationDuration(400))
-	}
+	// After the notice has left the page, so that the padding no longer makes room for it.
+	await nextTick()
+	refit()
 }
 
 /** Loads the tiles of the background map again, the failed ones too. */
@@ -161,27 +150,71 @@ const SMALL_MAP_PIXELS = 480
  */
 const EAST_NAMES_PIXELS = 120
 
-/** The view right after the network was last fitted, to tell whether the user has moved the map since. */
-let fittedView: { center: Coordinate, resolution: number } | undefined
+/**
+ * The last fit of the view to the network or the route: how to do it again, and, once the view has arrived, where,
+ * to tell whether the user has moved the map since. Undefined when the user cut the fit short.
+ */
+let lastFit: { readonly again: (duration: number) => void, arrived?: { center: Coordinate, resolution: number } } | undefined
+
+/** Fits the view to `extent`, and remembers how, to fit it again when the room for the map changes. */
+function fitView (extent: Extent, options: FitOptions, again: (duration: number) => void): void {
+	const view = map?.getView()
+	if (!view) {
+		return
+	}
+	const fit: NonNullable<typeof lastFit> = { again }
+	lastFit = fit
+	view.fit(extent, {
+		...options,
+		callback: complete => {
+			const center = view.getCenter()
+			const resolution = view.getResolution()
+			// Unless a later fit has taken over.
+			if (lastFit === fit) {
+				lastFit = complete && center && resolution !== undefined ? { again, arrived: { center, resolution } } : undefined
+			}
+		},
+	})
+}
+
+/**
+ * The room for the map has changed: a notice on it was closed, the panel below it folded or unfolded, the window
+ * resized. A view that still shows the network or the route as last fitted is fitted again into the new room, and a
+ * fit under way starts again for it. A view the user has moved or zoomed stays as it is, and so does a view that
+ * moves for another reason, such as the start of a ride.
+ */
+function refit (): void {
+	const view = map?.getView()
+	const fit = lastFit
+	if (!view || !fit) {
+		return
+	}
+	if (!fit.arrived) {
+		view.cancelAnimations()
+		fit.again(animationDuration(400))
+		return
+	}
+	const center = view.getCenter()
+	const resolution = view.getResolution()
+	if (view.getAnimating() || !center || resolution === undefined) {
+		return
+	}
+	// Moved by less than a pixel, zoomed by a rounding error at most.
+	const unmoved = distance(center, fit.arrived.center) <= resolution &&
+		Math.abs(resolution - fit.arrived.resolution) <= fit.arrived.resolution * 1e-6
+	if (unmoved) {
+		fit.again(animationDuration(400))
+	}
+}
 
 /** The whole network in view; animated when the user asks for it with the button. */
 function fitNetwork (duration = 0): void {
 	const extent = lineLayer.layer.getSource()?.getExtent()
 	const element = mapElement.value
-	if (map && element && extent && props.lines.length > 0) {
+	if (element && extent && props.lines.length > 0) {
 		const small = Math.min(element.clientWidth, element.clientHeight) < SMALL_MAP_PIXELS
 		const [top, right, bottom, left] = fitPadding(small ? NETWORK_MARGIN_PIXELS / 2 : NETWORK_MARGIN_PIXELS)
-		const view = map.getView()
-		fittedView = undefined
-		view.fit(extent, {
-			padding: [top, right + EAST_NAMES_PIXELS, bottom, left],
-			duration,
-			callback: complete => {
-				const center = view.getCenter()
-				const resolution = view.getResolution()
-				fittedView = complete && center && resolution !== undefined ? { center, resolution } : undefined
-			},
-		})
+		fitView(extent, { padding: [top, right + EAST_NAMES_PIXELS, bottom, left], duration }, fitNetwork)
 	}
 }
 
@@ -218,10 +251,10 @@ function reveal (point: RoutePoint | undefined): void {
 watch(() => [props.network, props.lines, props.places], showNetwork, { flush: 'post' })
 
 /** Zooms to the whole route, or as far as needed to show it. */
-function fitRoute (): void {
+function fitRoute (duration = animationDuration(600)): void {
 	const extent = routeLayer.layer.getSource()?.getExtent()
-	if (map && extent) {
-		map.getView().fit(extent, { padding: fitPadding(48), maxZoom: 16, duration: animationDuration(600) })
+	if (extent) {
+		fitView(extent, { padding: fitPadding(48), maxZoom: 16, duration }, fitRoute)
 	}
 }
 
@@ -458,6 +491,7 @@ onMounted(() => {
 			emit('pan')
 		}
 	})
+	map.on('change:size', refit)
 	showNetwork()
 	showSelection(props.start)
 })
@@ -525,11 +559,15 @@ onBeforeUnmount(() => {
 	height: 100%;
 }
 
-/* At the top of the map, centered between the zoom buttons (left) and the rotate button (right), 44 px each. */
+/*
+ * At the top of the map, centered between the zoom buttons (left) and the rotate button (right), 44 px each. A
+ * container, so that the notices in it can tell how much room they have (MapNotice.vue).
+ */
 .map-overlay {
 	position: absolute;
 	top: var(--kern-metric-space-small);
 	inset-inline: calc(2 * var(--kern-metric-space-small) + 44px);
+	container: map-overlay / inline-size;
 	display: flex;
 	flex-direction: column;
 	gap: var(--kern-metric-space-small);

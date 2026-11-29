@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, shallowRef, useTemplateRef } from 'vue'
+import { computed, ref, shallowRef, useTemplateRef } from 'vue'
 
 import type { LineId } from '@/data/lines'
 
@@ -60,6 +60,13 @@ const { status: rideStatus, speed: rideSpeed, message: rideMessage, messageShown
 
 /** A ride is going on (not yet arrived): on small screens, the side panel shows only the ride. */
 const riding = computed(() => rideStatus.value === 'running' || rideStatus.value === 'paused')
+
+/**
+ * On a phone in portrait, the panel below the map folds down to its head, and to the ride controls once there is a
+ * route, so that the map gets most of the screen. Not during a ride, when the panel shows only the ride anyway.
+ */
+const panelOpen = ref(true)
+const panelFolded = computed(() => !panelOpen.value && !riding.value)
 
 /** Dragging the map during a ride pauses it, so that the view does not jump back to the vehicle while the user looks around. */
 function onMapPan (): void {
@@ -228,10 +235,25 @@ function retry (): void {
 			<!-- Focusable, because on small screens the panel scrolls and must be scrollable by keyboard. -->
 			<aside
 				class="side-panel"
-				:class="{ 'side-panel--riding': riding }"
+				:class="{ 'side-panel--riding': riding, 'side-panel--folded': panelFolded }"
 				aria-label="Verbindung und Linien"
 				tabindex="0"
 			>
+				<!-- Only on a phone in portrait, where the panel is below the map; not during a ride. -->
+				<div class="side-panel__head">
+					<button
+						class="side-panel__toggle"
+						type="button"
+						:aria-expanded="panelOpen"
+						@click="panelOpen = !panelOpen"
+					>
+						Verbindung und Linien
+						<span
+							class="side-panel__arrow"
+							aria-hidden="true"
+						/>
+					</button>
+				</div>
 				<RouteForm
 					v-model:click-target="clickTarget"
 					:places="places"
@@ -462,6 +484,107 @@ function retry (): void {
 	scroll-padding-bottom: 12rem;
 }
 
+/*
+ * The head of the panel below the map: a button that folds the panel down. Sticky at the top, as the ride controls
+ * are at the bottom, across the full width over the padding. Like the accordion of the lines (KERN): action blue,
+ * with an arrow that points the way the panel goes, down while it is open, up while it is folded. A line below it
+ * shows only while content scrolls under it, as with the ride controls.
+ */
+.side-panel__head {
+	position: sticky;
+	top: calc(-1 * var(--kern-metric-space-default));
+	z-index: 1;
+	container: side-panel-head / scroll-state;
+	margin: calc(-1 * var(--kern-metric-space-default)) calc(-1 * var(--kern-metric-space-default)) 0;
+	background: var(--kern-color-layout-background-default);
+}
+
+.side-panel__toggle {
+	display: flex;
+	gap: var(--kern-metric-space-small);
+	justify-content: space-between;
+	align-items: center;
+	width: 100%;
+	min-height: 3rem;
+	margin: 0;
+	padding: var(--kern-metric-space-x-small) var(--kern-metric-space-default);
+	color: var(--kern-color-action-default);
+	font: inherit;
+	font-size: var(--kern-typography-font-size-medium-static);
+	font-weight: var(--kern-typography-font-weight-semi-bold);
+	text-align: left;
+	background: none;
+	border: 0;
+	border-bottom: var(--kern-metric-border-width-light) solid var(--kern-color-layout-border);
+	cursor: pointer;
+}
+
+@supports (container-type: scroll-state) {
+	.side-panel__toggle {
+		border-bottom-color: transparent;
+	}
+
+	@container side-panel-head scroll-state(stuck: top) {
+		.side-panel__toggle {
+			border-bottom-color: var(--kern-color-layout-border);
+		}
+	}
+}
+
+.side-panel__toggle:hover {
+	background: var(--kern-color-action-state-indicator-tint-hover-opacity);
+}
+
+/* Inside the button, as the panel would cut off an outline around it at its top edge. */
+.side-panel__toggle:focus-visible {
+	outline: var(--app-focus-outline);
+	outline-offset: -4px;
+}
+
+.side-panel__arrow {
+	flex: none;
+	width: 1.5rem;
+	height: 1.5rem;
+	background-color: currentcolor;
+	-webkit-mask: var(--app-arrow-down) center / contain no-repeat;
+	mask: var(--app-arrow-down) center / contain no-repeat;
+	transition: rotate 250ms ease-in-out;
+}
+
+.side-panel__toggle[aria-expanded="false"] .side-panel__arrow {
+	rotate: 180deg;
+}
+
+/* High contrast mode replaces backgrounds, and with them the arrow, which is a background in the shape of a mask. */
+@media (forced-colors: active) {
+	.side-panel__arrow {
+		background-color: ButtonText;
+		forced-color-adjust: none;
+	}
+}
+
+/*
+ * The panel folded: its head, and the ride controls once there is a route. Only where the panel is below the map
+ * (the opposite of the media query for side by side below). Messages still show: why a tap on the map was refused,
+ * which is part of the form, whose fields are hidden, and that there is no connection.
+ */
+@media (max-width: 47.99rem) and (orientation: portrait), (max-width: 35.99rem) {
+	.side-panel--folded {
+		gap: var(--kern-metric-space-small);
+		padding-bottom: var(--kern-metric-space-small);
+	}
+
+	.side-panel--folded .route-form {
+		display: contents;
+	}
+
+	.side-panel--folded :deep(.route-form > :not(.route-form__message)),
+	.side-panel--folded :deep(.route-summary),
+	.side-panel--folded .line-legend {
+		display: none;
+	}
+}
+
 @media (min-width: 48rem), (orientation: landscape) and (min-width: 36rem) {
 	.app-content {
 		grid-template-rows: minmax(0, 1fr);
@@ -472,6 +595,10 @@ function retry (): void {
 		max-height: none;
 		border-top: none;
 		border-left: var(--kern-metric-border-width-light) solid var(--kern-color-layout-border);
+	}
+
+	.side-panel__head {
+		display: none;
 	}
 }
 
@@ -488,9 +615,15 @@ function retry (): void {
 /*
  * During a ride on a phone (portrait, or landscape with little height), the panel shows only the leg the
  * vehicle is on and the ride controls, so the map keeps most of the screen. Everything comes back
- * when the ride is stopped or arrives.
+ * when the ride is stopped or arrives. The panel then needs no head to fold it, and it is as high as these
+ * two need, more than 40 % of a small phone (iPhone SE), where the progress of the ride would be cut off.
  */
 @media (max-width: 47.99rem), (max-height: 37.5rem) {
+	.side-panel--riding {
+		max-height: none;
+	}
+
+	.side-panel--riding .side-panel__head,
 	.side-panel--riding .route-form,
 	.side-panel--riding .line-legend,
 	.side-panel--riding :deep(.route-summary__leg:not([aria-current])) {

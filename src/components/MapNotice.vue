@@ -4,7 +4,7 @@ import { computed, ref, watch } from 'vue'
 const props = defineProps<{
 	/** The message; undefined while there is nothing to tell. */
 	message: string | undefined
-	/** What caused it, in front of the message; only for screen readers on narrow phones, where the notice would cover the map. */
+	/** What caused it, in front of the message; only for screen readers where the map is narrow (see the styles). */
 	cause?: string
 }>()
 
@@ -52,10 +52,10 @@ function close (): void {
 		>
 			<span
 				v-if="shown && cause"
-				class="kern-sr-only-mobile"
+				class="map-notice__wide-only"
 			>{{ cause }}</span> {{ shown ? message : '' }}
 		</p>
-		<!-- Only the icon on narrow phones (KERN's kern-sr-only-mobile), where the notice would cover the map. -->
+		<!-- Only the icon where the map is narrow (see the styles). -->
 		<button
 			v-if="shown"
 			class="kern-btn kern-btn--secondary kern-btn--small map-notice__retry"
@@ -66,7 +66,7 @@ function close (): void {
 				class="kern-icon kern-icon--autorenew"
 				aria-hidden="true"
 			/>
-			<span class="kern-label kern-sr-only-mobile">Erneut versuchen</span>
+			<span class="kern-label map-notice__wide-only">Erneut versuchen</span>
 		</button>
 		<button
 			v-if="shown"
@@ -113,6 +113,24 @@ function close (): void {
 .map-notice__close {
 	flex: none;
 	margin: 0;
+}
+
+/*
+ * Where the map is narrow, the notice shows only the message and the icons of the buttons, so that it fits between
+ * the map buttons and covers little of the map; screen readers still read out the cause and "Erneut versuchen".
+ * Measured on the overlay at the top of the map (MapView.vue), not on the window like KERN's kern-sr-only-mobile:
+ * on a phone in landscape the window is wide, but the map next to the panel is as narrow as in portrait.
+ */
+@container map-overlay (width < 30rem) {
+	.map-notice__wide-only {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
 }
 
 /* KERN colors its icons with a token it defines only inside its layer containers. */

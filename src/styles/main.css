@@ -13,6 +13,8 @@
 	--app-color-on-signal: var(--kern-color-black);
 	/* Not the "-contextual" variant: KERN defines that only inside its layer containers, not on :root. */
 	--app-focus-outline: 4px solid var(--kern-color-action-focus-default);
+	/* KERN's downward arrow of the accordion (kern.css, .kern-accordion__header:after), for masks that turn it. */
+	--app-arrow-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -960 960 960'%3E%3Cpath d='M480-361q-8 0-15-2.5t-13-8.5L268-556q-11-11-11-28t11-28q11-11 28-11t28 11l156 156 156-156q11-11 28-11t28 11q11 11 11 28t-11 28L508-372q-6 6-13 8.5t-15 2.5Z'/%3E%3C/svg%3E");
 
 	color-scheme: light dark;
 }
