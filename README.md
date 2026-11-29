@@ -1,12 +1,12 @@
-# Kiel Transit Route Simulator
+# Stadtbahn-Simulator Kiel
 
 A web map application for the course *Geographical Web Applications* (HAW Kiel, winter semester 2026/27).
 
 Kiel is planning a light rail system (Stadtbahn). This application shows the planned lines on a map, each line in its own color. You select two points on the network, on the same line or on different lines. The map then zooms to the starting point and moves along the line to the destination. If the route needs a change of line, it follows both lines and shows the transfer.
 
-The page itself is in German and is called *Stadtbahn-Simulator Kiel*.
+The page itself is in German, like its name: *Stadtbahn* is the German word for this kind of light rail.
 
-**Live:** <https://tomluxor.github.io/kiel-transit-route-simulator/>, published from `main` by GitHub Actions (see [Deployment](#deployment)). The step-by-step plan and the decisions behind it are in [PLAN.md](PLAN.md).
+**Live:** <https://tomluxor.github.io/stadtbahn-simulator-kiel/>, published from `main` by GitHub Actions (see [Deployment](#deployment)). The step-by-step plan and the decisions behind it are in [PLAN.md](PLAN.md).
 
 ## Features
 
@@ -116,8 +116,8 @@ A test ([`src/__tests__/page.test.ts`](src/__tests__/page.test.ts)) keeps the li
 ## Getting started
 
 ```sh
-git clone https://github.com/TomLuxor/kiel-transit-route-simulator.git
-cd kiel-transit-route-simulator
+git clone https://github.com/TomLuxor/stadtbahn-simulator-kiel.git
+cd stadtbahn-simulator-kiel
 npm install
 npm run dev
 ```

@@ -1,6 +1,6 @@
 # On every push and pull request: lint, tests and build (with the type check).
 # On a push to main, the build is then published on GitHub Pages:
-# https://tomluxor.github.io/kiel-transit-route-simulator/
+# https://tomluxor.github.io/stadtbahn-simulator-kiel/
 name: Check and publish
 
 on:

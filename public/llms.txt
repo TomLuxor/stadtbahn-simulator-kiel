@@ -15,12 +15,12 @@ Alle vier Linien fahren gemeinsam von der Andreas-Gayk-Straße über den Hauptba
 
 ## Anwendung
 
-- [Stadtbahn-Simulator Kiel](https://tomluxor.github.io/kiel-transit-route-simulator/): die Karte mit Routensuche und simulierter Fahrt
+- [Stadtbahn-Simulator Kiel](https://tomluxor.github.io/stadtbahn-simulator-kiel/): die Karte mit Routensuche und simulierter Fahrt
 
 ## Dokumentation
 
-- [README](https://github.com/TomLuxor/kiel-transit-route-simulator/blob/main/README.md): Funktionen, Routensuche, Datenquellen, Barrierefreiheit, Installation (englisch)
-- [Projektplan](https://github.com/TomLuxor/kiel-transit-route-simulator/blob/main/PLAN.md): Schritte und Entscheidungen, Analyse der Geodienste (englisch)
+- [README](https://github.com/TomLuxor/stadtbahn-simulator-kiel/blob/main/README.md): Funktionen, Routensuche, Datenquellen, Barrierefreiheit, Installation (englisch)
+- [Projektplan](https://github.com/TomLuxor/stadtbahn-simulator-kiel/blob/main/PLAN.md): Schritte und Entscheidungen, Analyse der Geodienste (englisch)
 
 ## Daten
 
@@ -31,4 +31,4 @@ Alle vier Linien fahren gemeinsam von der Andreas-Gayk-Straße über den Hauptba
 
 ## Optional
 
-- [Quellcode](https://github.com/TomLuxor/kiel-transit-route-simulator): Vue 3, TypeScript, OpenLayers, KERN UX-Standard
+- [Quellcode](https://github.com/TomLuxor/stadtbahn-simulator-kiel): Vue 3, TypeScript, OpenLayers, KERN UX-Standard

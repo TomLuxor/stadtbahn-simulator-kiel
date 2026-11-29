@@ -1,6 +1,6 @@
 # Project plan
 
-Step-by-step plan for the Kiel Transit Route Simulator. Each step ends in a state that runs and passes `npm run lint` and `npm run build`, so it can be committed on its own.
+Step-by-step plan for the Stadtbahn-Simulator Kiel. Each step ends in a state that runs and passes `npm run lint` and `npm run build`, so it can be committed on its own.
 
 ## Assignment
 
@@ -194,7 +194,7 @@ Pure TypeScript in `src/routing/`, independent of Vue and the map, so it can be 
 ## Step 9: Finishing and submission
 
 - [x] `npm run lint` and `npm run build` without findings. A GitHub Actions workflow (`.github/workflows/pages.yml`) runs lint, tests and build on every push and pull request.
-- [x] Deployed to GitHub Pages by the same workflow, on every push to `main`: <https://tomluxor.github.io/kiel-transit-route-simulator/>. `base: './'` in `vite.config.ts`, so the build works in the Pages subfolder and at the root alike; checked locally under the subfolder (fonts, icons, tiles, WFS). Both services allow requests from github.io (CORS) and use https.
+- [x] Deployed to GitHub Pages by the same workflow, on every push to `main`: <https://tomluxor.github.io/stadtbahn-simulator-kiel/>. `base: './'` in `vite.config.ts`, so the build works in the Pages subfolder and at the root alike; checked locally under the subfolder (fonts, icons, tiles, WFS). Both services allow requests from github.io (CORS) and use https. On 29 November 2026 the repository was renamed from `kiel-transit-route-simulator` to `stadtbahn-simulator-kiel`, so that its name and the address contain the words people search for (Stadtbahn, Kiel). The new name matches the name of the app. GitHub forwards links to the repository, but not the old Pages address.
 - [x] README: feature list, accessibility with the Lighthouse result, how to measure it and the contrast below 3:1 explained; data sources, licenses, build and run instructions were there already. Once the screen reader and phone tests are done, add them to its results.
 - [x] Search engines and link previews (28 November 2026). Lighthouse SEO was 100 already, but it checks only the basics. The app builds itself with JavaScript, and for programs that do not run it, `index.html` was an empty `div`.
   - Title "Stadtbahn-Simulator Kiel – geplante Linien auf der Karte" and a description of 156 characters (search engines show about 160) with the words people search for. The description ends with "Ein studentisches Projekt", because a search for "Stadtbahn Kiel" also finds the city's pages.

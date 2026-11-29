@@ -8,7 +8,7 @@ const indexHtml = readFileSync(new URL('../../index.html', import.meta.url), 'ut
 const llmsTxt = readFileSync(new URL('../../public/llms.txt', import.meta.url), 'utf8')
 
 /** The only address the app is published at. */
-const SITE = 'https://tomluxor.github.io/kiel-transit-route-simulator/'
+const SITE = 'https://tomluxor.github.io/stadtbahn-simulator-kiel/'
 
 /** The content of the first meta tag with this name or property in index.html. */
 function meta (key: string): string | undefined {
