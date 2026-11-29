@@ -3,14 +3,14 @@ import type { Coordinate } from 'ol/coordinate'
 import type MapBrowserEvent from 'ol/MapBrowserEvent'
 
 import 'ol/ol.css'
-import { equals } from 'ol/coordinate'
+import { distance, equals } from 'ol/coordinate'
 import { boundingExtent, buffer, containsCoordinate } from 'ol/extent'
 import { defaults as defaultInteractions } from 'ol/interaction/defaults'
 import PointerInteraction from 'ol/interaction/Pointer'
 import OlMap from 'ol/Map'
 import { fromLonLat } from 'ol/proj'
 import View from 'ol/View'
-import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue'
 
 import type { RideView } from '@/composables/useRide'
 import type { Endpoint } from '@/composables/useRouteSelection'
@@ -118,6 +118,29 @@ backgroundLayer.getSource()?.on('tileloadend', () => {
 /** Shown once the network is there: before, the status bar of the page tells about loading and its errors. */
 const basemapNotice = computed(() => basemapFailed.value && props.lines.length > 0)
 
+/**
+ * A notice was closed with its button. The focus goes to the map it covered, instead of getting lost. If the map
+ * still shows the network as it was fitted, below the notice, the network now takes the room the notice took:
+ * on a phone, a third of the map. A view the user has moved or zoomed stays as it is.
+ */
+async function onNoticeClose (): Promise<void> {
+	mapElement.value?.focus({ preventScroll: true })
+	const view = map?.getView()
+	const center = view?.getCenter()
+	const resolution = view?.getResolution()
+	if (!fittedView || !center || resolution === undefined) {
+		return
+	}
+	// Moved by less than a pixel, zoomed by a rounding error at most.
+	const unmoved = distance(center, fittedView.center) <= resolution &&
+		Math.abs(resolution - fittedView.resolution) <= fittedView.resolution * 1e-6
+	if (unmoved) {
+		// After the notice has left the page, so that the padding no longer makes room for it.
+		await nextTick()
+		fitNetwork(animationDuration(400))
+	}
+}
+
 /** Loads the tiles of the background map again, the failed ones too. */
 function retryBasemap (): void {
 	failedTiles = 0
@@ -138,6 +161,9 @@ const SMALL_MAP_PIXELS = 480
  */
 const EAST_NAMES_PIXELS = 120
 
+/** The view right after the network was last fitted, to tell whether the user has moved the map since. */
+let fittedView: { center: Coordinate, resolution: number } | undefined
+
 /** The whole network in view; animated when the user asks for it with the button. */
 function fitNetwork (duration = 0): void {
 	const extent = lineLayer.layer.getSource()?.getExtent()
@@ -145,7 +171,17 @@ function fitNetwork (duration = 0): void {
 	if (map && element && extent && props.lines.length > 0) {
 		const small = Math.min(element.clientWidth, element.clientHeight) < SMALL_MAP_PIXELS
 		const [top, right, bottom, left] = fitPadding(small ? NETWORK_MARGIN_PIXELS / 2 : NETWORK_MARGIN_PIXELS)
-		map.getView().fit(extent, { padding: [top, right + EAST_NAMES_PIXELS, bottom, left], duration })
+		const view = map.getView()
+		fittedView = undefined
+		view.fit(extent, {
+			padding: [top, right + EAST_NAMES_PIXELS, bottom, left],
+			duration,
+			callback: complete => {
+				const center = view.getCenter()
+				const resolution = view.getResolution()
+				fittedView = complete && center && resolution !== undefined ? { center, resolution } : undefined
+			},
+		})
 	}
 }
 
@@ -458,10 +494,12 @@ onBeforeUnmount(() => {
 				:message="dataNotice?.message"
 				:cause="dataNotice?.cause"
 				@retry="emit('retryData')"
+				@close="onNoticeClose"
 			/>
 			<MapNotice
 				:message="basemapNotice ? 'Die Hintergrundkarte ist nicht erreichbar.' : undefined"
 				@retry="retryBasemap"
+				@close="onNoticeClose"
 			/>
 		</div>
 	</div>

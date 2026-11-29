@@ -15,7 +15,7 @@ The page itself is in German, like its name: *Stadtbahn* is the German word for 
 - **The line list:** pointing at a line or focusing it washes out the other lines on the map; choosing it sets start and destination at its two ends, so it can be ridden from end to end.
 - **The route:** the one with the fewest changes, drawn on the map in the colors of its lines and described leg by leg in the side panel.
 - **The ride:** the map zooms to the start and follows a vehicle along the route. It stops at every change, and the part already travelled turns grey. The ride can be paused, stopped and run at three speeds; dragging the map pauses it, so you can look around. Departure, changes and arrival are announced to screen readers. With reduced motion, it shows one leg at a time without animation.
-- **When a service fails:** a message on the map says so and offers to try again. The Stadtbahn data counts as failed after 15 seconds without an answer; the map then shows a copy of it saved on 14 November 2026 and says so (see [Data sources](#data-sources)). Without the background map, lines and routes keep working.
+- **When a service fails:** a message on the map says so and offers to try again. It can be closed, to see the whole map on a phone. The Stadtbahn data counts as failed after 15 seconds without an answer; the map then shows a copy of it saved on 14 November 2026 and says so (see [Data sources](#data-sources)). Without the background map, lines and routes keep working.
 - **Everywhere:** laptops and phones in portrait and landscape, a light and a dark theme that follow the system setting, the whole interface in German.
 
 ## How the route is found

@@ -1,5 +1,7 @@
 <script setup lang="ts">
-defineProps<{
+import { computed, ref, watch } from 'vue'
+
+const props = defineProps<{
 	/** The message; undefined while there is nothing to tell. */
 	message: string | undefined
 	/** What caused it, in front of the message; only for screen readers on narrow phones, where the notice would cover the map. */
@@ -9,7 +11,25 @@ defineProps<{
 const emit = defineEmits<{
 	/** "Erneut versuchen" was pressed. */
 	retry: []
+	/** The notice was closed; the focus, which was on its close button, has to go somewhere else. */
+	close: []
 }>()
+
+/**
+ * Closed by the user, who wants to see the map, which the notice covers, on a phone much of it. A new message, for
+ * example after the failed service came back and failed again, shows the notice again.
+ */
+const closed = ref(false)
+watch(() => props.message, () => {
+	closed.value = false
+})
+
+const shown = computed(() => props.message !== undefined && !closed.value)
+
+function close (): void {
+	closed.value = true
+	emit('close')
+}
 </script>
 
 <template>
@@ -19,10 +39,10 @@ const emit = defineEmits<{
 	-->
 	<div
 		class="map-notice"
-		:class="{ 'app-visually-hidden': message === undefined }"
+		:class="{ 'app-visually-hidden': !shown }"
 	>
 		<span
-			v-if="message !== undefined"
+			v-if="shown"
 			class="kern-icon kern-icon--warning map-notice__icon"
 			aria-hidden="true"
 		/>
@@ -31,13 +51,13 @@ const emit = defineEmits<{
 			role="status"
 		>
 			<span
-				v-if="message !== undefined && cause"
+				v-if="shown && cause"
 				class="kern-sr-only-mobile"
-			>{{ cause }}</span> {{ message ?? '' }}
+			>{{ cause }}</span> {{ shown ? message : '' }}
 		</p>
 		<!-- Only the icon on narrow phones (KERN's kern-sr-only-mobile), where the notice would cover the map. -->
 		<button
-			v-if="message !== undefined"
+			v-if="shown"
 			class="kern-btn kern-btn--secondary kern-btn--small map-notice__retry"
 			type="button"
 			@click="emit('retry')"
@@ -47,6 +67,18 @@ const emit = defineEmits<{
 				aria-hidden="true"
 			/>
 			<span class="kern-label kern-sr-only-mobile">Erneut versuchen</span>
+		</button>
+		<button
+			v-if="shown"
+			class="kern-btn kern-btn--tertiary kern-btn--small map-notice__close"
+			type="button"
+			@click="close"
+		>
+			<span
+				class="kern-icon kern-icon--close"
+				aria-hidden="true"
+			/>
+			<span class="kern-sr-only">Hinweis schließen</span>
 		</button>
 	</div>
 </template>
@@ -77,7 +109,8 @@ const emit = defineEmits<{
 	font-size: var(--kern-font-size-14);
 }
 
-.map-notice__retry {
+.map-notice__retry,
+.map-notice__close {
 	flex: none;
 	margin: 0;
 }
@@ -86,5 +119,19 @@ const emit = defineEmits<{
 .map-notice__icon {
 	margin: 0;
 	background-color: var(--kern-color-layout-text-default);
+}
+
+.map-notice__close .kern-icon {
+	background-color: var(--kern-color-action-default);
+}
+
+/* KERN outlines a button on every focus; like everywhere in the app, only keyboard focus is outlined. */
+.map-notice__close.kern-btn:focus {
+	outline: none;
+}
+
+.map-notice__close.kern-btn:focus-visible {
+	outline: var(--app-focus-outline);
+	outline-offset: 2px;
 }
 </style>
