@@ -48,7 +48,7 @@ The track the lines use has no loops (a tree, checked by a test), so there is on
 
 No public service publishes the lines themselves or the stops. The application therefore builds a network graph from the route sections and lays the four lines of the final report onto it; their computed lengths match the official ones within 1.6 %. Start and destination can be any point on a line, or one of 23 named places (line ends, branch points and well-known places, not stops). Three of the place coordinates (CAU, Alfons-Jonas-Platz, Kurt-Schumacher-Platz) come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL), and the place names were checked against it.
 
-**If the WFS fails**, the app falls back on a copy of its answer from 14 November 2026 that it ships with ([`src/data/trassenabschnitte.geojson`](src/data/trassenabschnitte.geojson), unchanged; the tests use the same file), and a notice on the map gives the date of the copy. The city's server showed a maintenance page from 22 November 2026 for at least six days, and without the route sections the app would show no lines at all. It still asks the WFS first every time, so the copy only bridges an outage and the live data stays the source.
+**If the WFS fails**, the app falls back on a copy of its answer from 14 November 2026 that it ships with ([`src/data/trassenabschnitte.geojson`](src/data/trassenabschnitte.geojson), unchanged; the tests use the same file), and a notice on the map gives the date of the copy. The city's server has shown a maintenance page since 22 November 2026 (still on 6 December), and without the route sections the app would show no lines at all. It still asks the WFS first every time, so the copy only bridges an outage and the live data stays the source.
 
 ## Tech stack
 
@@ -86,6 +86,8 @@ Lighthouse 13.6 on the live site, 15 November 2026:
 | --- | --- | --- | --- | --- |
 | Mobile | 97 | 100 | 100 | 100 |
 | Desktop | 100 | 100 | 100 | 100 |
+
+Measured again on 6 December 2026, while the city's WFS was in maintenance: accessibility and SEO still 100 on both, best practices 96. The maintenance page has no CORS header, so the browser logs an error, and Lighthouse counts it.
 
 Lighthouse only checks the page after loading. So [axe-core](https://github.com/dequelabs/axe-core), the engine behind its accessibility audits, also ran in 19 other states (start chosen, route shown, ride running, paused and arrived, a line highlighted, loading error; light and dark; laptop, phone in portrait and in landscape) with the WCAG 2.2 A/AA and best-practice rules: no violations. Contrast was measured on its own, including the map, which neither tool can see: text at least 6.4:1, borders of form fields and buttons at least 4.5:1, lines against their white casing at least 3.5:1, line numbers at least 6:1, pins at least 14:1. The layout was checked in Chrome's device emulation at 1920 × 1080, 1280 × 800, 390 × 844 and 844 × 390 pixels, and at the smaller sizes a phone leaves with its browser bar shown (390 × 664 in portrait, 844 × 340 and 780 × 304 in landscape).
 
