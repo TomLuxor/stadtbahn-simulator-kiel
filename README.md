@@ -6,7 +6,7 @@ Kiel is planning a light rail system (Stadtbahn). This application shows the pla
 
 The page itself is in German, like its name: *Stadtbahn* is the German word for this kind of light rail.
 
-**Live:** <https://tomluxor.github.io/stadtbahn-simulator-kiel/>, published from `main` by GitHub Actions (see [Deployment](#deployment)). The step-by-step plan and the decisions behind it are in [PLAN.md](PLAN.md).
+**Live:** <https://tomluxor.github.io/stadtbahn-simulator-kiel/>, published from `main` by GitHub Actions (see [Deployment](#deployment)).
 
 ## Screenshots
 

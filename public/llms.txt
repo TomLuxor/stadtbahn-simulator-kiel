@@ -20,8 +20,6 @@ Alle vier Linien fahren gemeinsam von der Andreas-Gayk-Straße über den Hauptba
 ## Dokumentation
 
 - [README](https://github.com/TomLuxor/stadtbahn-simulator-kiel/blob/main/README.md): Funktionen, Routensuche, Datenquellen, Barrierefreiheit, Installation (englisch)
-- [Projektplan](https://github.com/TomLuxor/stadtbahn-simulator-kiel/blob/main/PLAN.md): Schritte und Entscheidungen, Analyse der Geodienste (englisch)
-
 ## Daten
 
 - [WFS der Landeshauptstadt Kiel](https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs/MapServer/WFSServer?service=WFS&request=GetCapabilities): Layer `lhkiel:Trassenabschnitte`, die geplante Strecke, CC BY 4.0
