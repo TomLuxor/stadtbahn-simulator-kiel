@@ -184,13 +184,13 @@ Pure TypeScript in `src/routing/`, independent of Vue and the map, so it can be 
   The overview starts at zoom 11.1 to 11.4 now, the network 1.2 to 2 times as large.
 - [x] "Tauschen" keeps the view: the swapped route runs along the same way, so the map no longer fits it again and undoes the user's zoom. (It may change lines at another place, because the change is where the first line turns off.)
 - Decided: the route form stays above the line list. Choosing start and destination is the main task, it is what a phone shows first, the form, the route and the ride bar read as one flow from top to bottom, and keyboard users reach the form first. The map itself shows the lines with their colors and badges.
-- [ ] Test on a real phone in portrait and landscape.
+- [x] Test on a real phone in portrait and landscape: passed.
 
 ## Step 8: Accessibility
 
 - [x] Keyboard: everything reachable with Tab, a visible `:focus-visible` style, a logical order. The map element is focusable (`tabindex="0"` and an `aria-label`) so that the OpenLayers keyboard pan and zoom work. Checked with a script that presses Tab through the page and tests at every step whether the outline shows and whether something covers the focused element: before and after choosing a route, during a ride; laptop, low laptop window, phone portrait and landscape. Operated by keys: map (arrows, + and −), "Ganzes Netz zeigen", the lists, "Tauschen", "Kartenklick wählt", the line list (open, close, choose a line; focus highlights the line like the mouse), ride (start with Space or Enter, pause, resume, speed with the arrows, stop). After "Beenden" the focus goes to "Fahrt starten".
 - [x] Fixed on the way: "Ganzes Netz zeigen" came after the attribution links in the Tab order, although it sits below the zoom buttons; it is now added right after them. And on a phone, Tab scrolled the radio buttons "Kartenklick wählt" behind the ride controls that stick to the bottom of the panel (WCAG 2.4.11). The panel now has a `scroll-padding-bottom` of their height (WCAG technique C43).
-- [ ] Screen reader test with NVDA on Windows and with TalkBack or VoiceOver on the phone.
+- [x] Screen reader test with NVDA on Windows and TalkBack on an Android phone: passed.
 - [x] Lighthouse accessibility score of 100 % on desktop and mobile (Lighthouse 13.6, 15 November 2026, first on the production build with `vite preview`, then on the live site). Best practices and SEO are also 100; performance 100 on desktop and 97 on mobile, where Lighthouse simulates a slow mobile network and the first paint waits for about 185 kB (gzip) of CSS and JavaScript.
 - [x] Lighthouse sees only the page after loading. So axe-core, the engine behind its accessibility audits, ran in every other state too, with the WCAG 2.2 A/AA and best-practice rules: start chosen, route, ride running, paused, arrived, line list hovered, loading error; light and dark; laptop, phone portrait and landscape. 19 states, no violations.
 - [x] Contrast of text (4.5:1) and of interface components (3:1), measured in light and dark, including the text that axe skips because the sticky ride bar covers it. Lowest text 6.4:1 (route summary details); select and radio borders 16:1, speed switch border 4.5:1, its chosen outline and the primary button 8.5:1, map hint border 4.5:1.
@@ -231,7 +231,7 @@ Pure TypeScript in `src/routing/`, independent of Vue and the map, so it can be 
 | Requirement | Where | Status |
 | --- | --- | --- |
 | HTML: semantic tags, tabs, consistent self-closing tags | templates and `index.html`, checked by ESLint | done |
-| CSS: responsive, tested on phone (portrait, landscape) and laptop | step 7; device emulation done, real phone open | real phone open |
+| CSS: responsive, tested on phone (portrait, landscape) and laptop | step 7; device emulation and real phone done | done |
 | CSS preferred over JavaScript | step 7: layouts, ride mode, sticky ride bar and hidden status bar in CSS | done |
 | Typed TypeScript, no `any` | strict `tsconfig`, `typescript-eslint` strict type-checked rules; no `any`, no type assertions, no `@ts-ignore` | done |
 | Git, public on GitHub | this repository | done |
@@ -239,6 +239,6 @@ Pure TypeScript in `src/routing/`, independent of Vue and the map, so it can be 
 | Vue.js | Vue 3 | done |
 | At least one WMS and one WFS | basemap.de WMS, Kiel WFS (step 2) | done |
 | OpenLayers or POLAR | OpenLayers 10 | done |
-| WCAG, keyboard, screen reader, Lighthouse 100 % | steps 4, 6 and 8; route selection, route description and ride by screen reader done, keyboard pass done, reduced motion, page language German; Lighthouse 100 on desktop and mobile, axe without violations in all states, contrast measured; NVDA and phone screen reader test open | screen reader test open |
+| WCAG, keyboard, screen reader, Lighthouse 100 % | steps 4, 6 and 8; route selection, route description and ride by screen reader done, keyboard pass done, reduced motion, page language German; Lighthouse 100 on desktop and mobile, axe without violations in all states, contrast measured; tested with NVDA and TalkBack | done |
 | README with topic, build and run instructions | `README.md`, with features and accessibility results | done |
 | 15-minute presentation, slides on Moodle | step 9 | open |
