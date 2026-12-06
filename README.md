@@ -8,6 +8,19 @@ The page itself is in German, like its name: *Stadtbahn* is the German word for 
 
 **Live:** <https://tomluxor.github.io/stadtbahn-simulator-kiel/>, published from `main` by GitHub Actions (see [Deployment](#deployment)). The step-by-step plan and the decisions behind it are in [PLAN.md](PLAN.md).
 
+## Screenshots
+
+![The app on a laptop: the map of Kiel with the four lines and a route from Mettenhof to HAW Kiel in green, changing at Tiefe Allee to line 1. On the right, start and destination, the route with its two parts, the button "Fahrt starten" and the line list.](docs/screenshots/laptop-route.webp)
+
+![The same route during the ride, in dark mode: the map follows the tram symbol on line 3 near Hasseldieksdamm, the part already travelled is grey. The panel shows "Weiter", the speed and "Gefahren: 3,2 km von 14,1 km".](docs/screenshots/laptop-ride-dark.webp)
+
+<p>
+<img src="docs/screenshots/phone-folded.webp" width="260" alt="On a phone in portrait: the map takes most of the screen with the route from Mettenhof to HAW Kiel; the panel below is folded down to the bar &quot;Verbindung und Linien&quot;, the button &quot;Fahrt starten&quot; and the speed.">
+<img src="docs/screenshots/phone-ride.webp" width="260" alt="The ride on the phone: the map follows the tram, below it the current line, &quot;Weiter&quot;, the speed and the distance travelled.">
+</p>
+
+Taken from the live app on 6 December 2026 (1280 × 800 and 390 × 700 pixels). Background map © GeoBasis-DE / BKG (2026), CC BY 4.0; Stadtbahn sections © Landeshauptstadt Kiel, CC BY 4.0.
+
 ## Features
 
 - **The planned network:** the four lines of the route study in their own colors, side by side where they share a track, with their numbers at both ends and 23 named places along them. A button below the zoom buttons shows the whole network again.
