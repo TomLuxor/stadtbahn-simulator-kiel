@@ -93,6 +93,15 @@ Lighthouse 13.6 on the live site, 15 November 2026:
 
 Measured again on 6 December 2026, while the city's WFS was in maintenance: accessibility and SEO still 100 on both, best practices 96. The maintenance page has no CORS header, so the browser logs an error, and Lighthouse counts it.
 
+Measured again on 9 December 2026, with the 65 stops and the WFS still in maintenance:
+
+| | Performance | Accessibility | Best practices | SEO |
+| --- | --- | --- | --- | --- |
+| Mobile (4 runs) | 89–92 | 100 | 96 | 100 |
+| Desktop | 100 | 100 | 96 | 100 |
+
+On mobile, total blocking time rose to about 300 ms; largest contentful paint stays at 1.8 to 2.0 s, layout shift at 0.
+
 Lighthouse only checks the page after loading. So [axe-core](https://github.com/dequelabs/axe-core), the engine behind its accessibility audits, also ran in 19 other states (start chosen, route shown, ride running, paused and arrived, a line highlighted, loading error; light and dark; laptop, phone in portrait and in landscape) with the WCAG 2.2 A/AA and best-practice rules: no violations. Contrast was measured on its own, including the map, which neither tool can see: text at least 6.4:1, borders of form fields and buttons at least 4.5:1, lines against their white casing at least 3.5:1, line numbers at least 6:1, pins at least 14:1. The layout was checked in Chrome's device emulation at 1920 × 1080, 1280 × 800, 390 × 844 and 844 × 390 pixels, and at the smaller sizes a phone leaves with its browser bar shown (390 × 664 in portrait, 844 × 340 and 780 × 304 in landscape).
 
 The app was also tested on a real phone in portrait and landscape, and with the screen readers NVDA on Windows and TalkBack on Android. Both tests passed.
