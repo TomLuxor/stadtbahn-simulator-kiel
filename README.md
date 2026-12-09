@@ -10,24 +10,24 @@ The page itself is in German, like its name: *Stadtbahn* is the German word for 
 
 ## Screenshots
 
-![The app on a laptop: the map of Kiel with the four lines and a route from Mettenhof to HAW Kiel in green, changing at Tiefe Allee to line 1. On the right, start and destination, the route with its two parts, the button "Fahrt starten" and the line list.](docs/screenshots/laptop-route.webp)
+![The app on a laptop: the map of Kiel with the four lines and their stops, and a route from Jütlandring to HAW in green, changing at Wellingdorf to line 1. On the right, start and destination, the route with its two parts, the button "Fahrt starten" and the line list.](docs/screenshots/laptop-route.webp)
 
-![The same route during the ride, in dark mode: the map follows the tram symbol on line 3 near Hasseldieksdamm, the part already travelled is grey. The panel shows "Weiter", the speed and "Gefahren: 3,2 km von 14,1 km".](docs/screenshots/laptop-ride-dark.webp)
+![The same route during the ride, in dark mode: the map follows the tram symbol on line 3 near Daimlerstraße, the part already travelled is grey. The panel shows "Weiter", the speed, "Nächster Halt: Daimlerstraße" and "Gefahren: 2,3 km von 14,0 km".](docs/screenshots/laptop-ride-dark.webp)
 
 <p>
-<img src="docs/screenshots/phone-folded.webp" width="260" alt="On a phone in portrait: the map takes most of the screen with the route from Mettenhof to HAW Kiel; the panel below is folded down to the bar &quot;Verbindung und Linien&quot;, the button &quot;Fahrt starten&quot; and the speed.">
-<img src="docs/screenshots/phone-ride.webp" width="260" alt="The ride on the phone: the map follows the tram, below it the current line, &quot;Weiter&quot;, the speed and the distance travelled.">
+<img src="docs/screenshots/phone-folded.webp" width="260" alt="On a phone in portrait: the map takes most of the screen with the route from Jütlandring to HAW; the panel below is folded down to the bar &quot;Verbindung und Linien&quot;, the button &quot;Fahrt starten&quot; and the speed.">
+<img src="docs/screenshots/phone-ride.webp" width="260" alt="The ride on the phone: the map follows the tram, below it the current line, &quot;Weiter&quot;, the speed, the next stop and the distance travelled.">
 </p>
 
-Taken from the live app on 6 December 2026 (1280 × 800 and 390 × 700 pixels). Background map © GeoBasis-DE / BKG (2026), CC BY 4.0; Stadtbahn sections © Landeshauptstadt Kiel, CC BY 4.0.
+Taken from the production build on 9 December 2026 (1280 × 800 and 390 × 700 pixels). Background map © GeoBasis-DE / BKG (2026), CC BY 4.0; Stadtbahn sections © Landeshauptstadt Kiel, CC BY 4.0; stops © Landeshauptstadt Kiel.
 
 ## Features
 
-- **The planned network:** the four lines of the route study in their own colors, side by side where they share a track, with their numbers at both ends and 23 named places along them. A button below the zoom buttons shows the whole network again.
-- **Start and destination:** a click or tap on a line, or a choice from two lists in the side panel, which also work by keyboard and screen reader. Both can be swapped and dragged along the lines. A hint on the map says what the next click sets.
+- **The planned network:** the four lines of the route study in their own colors, side by side where they share a track, with their numbers at both ends and the 65 planned stops along them. A button below the zoom buttons shows the whole network again.
+- **Start and destination:** a click or tap on a stop or anywhere on a line, or a choice from two lists of stops in the side panel, which also work by keyboard and screen reader. Both can be swapped and dragged along the lines. A hint on the map says what the next click sets.
 - **The line list:** pointing at a line or focusing it washes out the other lines on the map; choosing it sets start and destination at its two ends, so it can be ridden from end to end.
 - **The route:** the one with the fewest changes, drawn on the map in the colors of its lines and described leg by leg in the side panel.
-- **The ride:** the map zooms to the start and follows a vehicle along the route. It stops at every change, and the part already travelled turns grey. The ride can be paused, stopped and run at three speeds; dragging the map pauses it, so you can look around. Departure, changes and arrival are announced to screen readers. With reduced motion, it shows one leg at a time without animation.
+- **The ride:** the map zooms to the start and follows a vehicle along the route. It stops at every change, the part already travelled turns grey, and the side panel shows the next stop. The ride can be paused, stopped and run at three speeds; dragging the map pauses it, so you can look around. Departure, changes and arrival are announced to screen readers. With reduced motion, it shows one leg at a time without animation.
 - **When a service fails:** a message on the map says so and offers to try again. It can be closed, to see the whole map on a phone. The Stadtbahn data counts as failed after 15 seconds without an answer; the map then shows a copy of it saved on 14 November 2026 and says so (see [Data sources](#data-sources)). Without the background map, lines and routes keep working.
 - **Everywhere:** laptops and phones in portrait and landscape, a light and a dark theme that follow the system setting, the whole interface in German. On a phone in portrait the panel below the map folds down to one bar (with "Fahrt starten", once there is a route), so the map gets most of the screen.
 
@@ -35,8 +35,9 @@ Taken from the live app on 6 December 2026 (1280 × 800 and 390 × 700 pixels). 
 
 1. **The way along the track.** Start and destination are located on the network built from the WFS route sections. Dijkstra's algorithm finds the shortest way between them along the track that the lines use.
 2. **The lines along that way.** Starting at the start, the app rides the line that follows the way furthest, changes there to the line that goes furthest from that point, and so on. This gives the fewest changes, and each change happens where the previous line turns off.
+3. **The change at a stop.** A line turns off at a junction, but passengers change at a stop. So each change moves back to the last stop before the junction that both lines serve. The second line runs there too, so the number of changes stays the same. Where the two lines share no stop on the way, the change stays at the junction and is named after the nearest stop of each line ("Andreas-Gayk-Straße / Ziegelteich", where line 3 joins the others).
 
-The track the lines use has no loops (a tree, checked by a test), so there is only one way between two points and the two steps together give the best route. Because all four lines share the trunk from Andreas-Gayk-Straße via Hauptbahnhof to Karlstal, every route needs at most one change.
+The track the lines use has no loops (a tree, checked by a test), so there is only one way between two points and the first two steps together give the best route. Because all four lines share the trunk from Andreas-Gayk-Straße via Hauptbahnhof to Karlstal, every route needs at most one change.
 
 ## Data sources
 
@@ -44,9 +45,12 @@ The track the lines use has no loops (a tree, checked by a test), so there is on
 | --- | --- | --- |
 | Background map | WMS basemap.de Web Raster, layer `de_basemapde_web_raster_grau` ([capabilities](https://sgx.geodatenzentrum.de/wms_basemapde?REQUEST=GetCapabilities&SERVICE=WMS)) | © GeoBasis-DE / BKG, CC BY 4.0 |
 | Planned Stadtbahn route sections (geometry of the whole 35.8 km core network) | WFS, layer `lhkiel:Trassenabschnitte` ([capabilities](https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs/MapServer/WFSServer?service=WFS&request=GetCapabilities), [metadata](https://www.geoportal.de/info/8ae2e3a0-23ff-4551-b71f-3dba6972cb4b)) | © Landeshauptstadt Kiel, CC BY 4.0 |
+| Planned stops | Shapefile of the City of Kiel's Stadtbahn office, sent on request in December 2026 ([`data/haltestellen`](data/haltestellen)) | © Landeshauptstadt Kiel, used with permission |
 | Line network (which line runs on which sections) | *Trassenstudie für ein zukunftssicheres ÖPNV-System auf eigener Trasse*, final report, October 2022, section 2.3 ([PDF](https://www.kiel.de/de/umwelt_verkehr/_dokumente_kiel_bewegt_sich/endbericht/kiel_oepnv_system_endbericht_trassenstudie_fuer_ein_zukunftssicheres_oepnv_system_auf_eigener_trasse.pdf)) | Landeshauptstadt Kiel |
 
-No public service publishes the lines themselves or the stops. The application therefore builds a network graph from the route sections and lays the four lines of the final report onto it; their computed lengths match the official ones within 1.6 %. Start and destination can be any point on a line, or one of 23 named places (line ends, branch points and well-known places, not stops). Three of the place coordinates (CAU, Alfons-Jonas-Platz, Kurt-Schumacher-Platz) come from [OpenStreetMap](https://www.openstreetmap.org/copyright) (© OpenStreetMap contributors, ODbL), and the place names were checked against it.
+No public service publishes the lines themselves. The application therefore builds a network graph from the route sections and lays the four lines of the final report onto it; their computed lengths match the official ones within 1.6 %.
+
+**The stops** come as a point shapefile (ETRS89 / UTM zone 32N) with one point per platform. [`scripts/stops.mjs`](scripts/stops.mjs) turns it into [`src/data/places.ts`](src/data/places.ts) (`node scripts/stops.mjs`). It merges the platforms of each stop into one point, which the app moves onto the nearest line (at most 36 m away), and corrects six misspelt names. One stop has a working title, "Umsteiger"; the app calls it Steenbeker Weg, after its street in [OpenStreetMap](https://www.openstreetmap.org/copyright). Two stops, Stadion and Am Brook, lie on track that no line of the 2022 route study uses, so the app leaves them out and shows 65 of the 67 stops. Start and destination can be a stop or any point on a line.
 
 **If the WFS fails**, the app falls back on a copy of its answer from 14 November 2026 that it ships with ([`src/data/trassenabschnitte.geojson`](src/data/trassenabschnitte.geojson), unchanged; the tests use the same file), and a notice on the map gives the date of the copy. The city's server has shown a maintenance page since 22 November 2026 (still on 6 December), and without the route sections the app would show no lines at all. It still asks the WFS first every time, so the copy only bridges an outage and the live data stays the source.
 

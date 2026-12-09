@@ -23,7 +23,7 @@ export const network = buildNetwork(sectionParts(sections))
 export const lines = LINES.map(line => resolveLine(network, line))
 export const places = PLACES.map(place => resolvePlace(lines, place))
 
-/** The coordinate of line 2 farthest from every named place (between Wik and Belvedere). */
+/** The coordinate of line 2 farthest from every stop (between Nelkenweg and Weinberg). */
 export function farFromPlaces (): Coordinate {
 	const line = itemAt(lines, 1)
 	let best = itemAt(line.coordinates, 0)

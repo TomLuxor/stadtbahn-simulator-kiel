@@ -1,5 +1,3 @@
-import type { Coordinate } from 'ol/coordinate'
-
 import { easeOut, inAndOut } from 'ol/easing'
 import Feature from 'ol/Feature'
 import Point from 'ol/geom/Point'
@@ -11,7 +9,7 @@ import type { LineDefinition, LineId } from '@/data/lines'
 import type { ResolvedLine } from '@/network/lines'
 import type { ResolvedPlace } from '@/network/places'
 
-import { distanceMeters } from '@/network/geometry'
+import { terminalStops } from '@/network/routePoints'
 
 import { fadedColor, MAP_COLORS } from './colors'
 import { animationDuration } from './motion'
@@ -21,10 +19,11 @@ const DOT_RADIUS = 5
 /** Space between a dot or badge and the place name, in pixels. */
 const LABEL_GAP = 8
 /**
- * A place this close to a line end is marked by the line's badge instead of a dot. Seven places lie at a
- * line end (within 0.2 m); the next closest, Am Langsee, is 98 m from the end of line 4.
+ * The last stop of a line this close to the line end is marked by the line's badge instead of a dot, and the
+ * badge moves onto the stop. Seven of the eight last stops lie 0 to 83 m from the line end; Am Langsee, the
+ * last stop of line 4 at the Berufsbildungszentrum Gaarden, lies 385 m before it, so the badge stays at the end.
  */
-const AT_LINE_END_METERS = 5
+const AT_LINE_END_METERS = 100
 
 /** A station with the start or destination pin on it is drawn this much larger: its dot, or its line badge. */
 const CHOSEN_SCALE = { dot: 1.3, badge: 1.1 } as const
@@ -101,7 +100,7 @@ function labelStyle (place: ResolvedPlace, besideBadge: boolean, chosen: boolean
 	})
 }
 
-/** A badge at a line end, and the place there, if there is one. */
+/** A badge at a line end, and the last stop it marks, if there is one. */
 interface BadgeFeature {
 	readonly feature: Feature
 	readonly line: LineDefinition
@@ -136,8 +135,8 @@ function scaleAt (pop: Pop, time: number): number {
 }
 
 /**
- * The line number badges at the line ends and the named places as station dots with their names. Where a
- * line ends at a place, the badge marks the place instead of a dot. Names that would overlap a badge, a dot
+ * The line number badges at the line ends and the stops as dots with their names. Where a line ends at a
+ * stop, the badge marks the stop instead of a dot. Names that would overlap a badge, a dot
  * or another name are left out until the map is zoomed in (decluttering).
  */
 export function createPlaceLayer (): {
@@ -177,17 +176,24 @@ export function createPlaceLayer (): {
 	}
 
 	function showPlaces (places: readonly ResolvedPlace[], lines: readonly ResolvedLine[]): void {
-		const ends = lines.flatMap(line => [line.coordinates[0], line.coordinates[line.coordinates.length - 1]]
-			.filter(end => end !== undefined)
-			.map(end => ({ end, line: line.definition })))
-		const placeAt = (end: Coordinate): ResolvedPlace | undefined =>
-			places.find(place => distanceMeters(end, place.coordinate) < AT_LINE_END_METERS)
-		badgeFeatures = ends.map(({ end, line }) => ({ feature: new Feature(new Point(end)), line, placeId: placeAt(end)?.definition.id }))
+		const ends = lines.flatMap(line => {
+			const stops = terminalStops(line, places)
+			const first = line.coordinates[0]
+			const last = line.coordinates[line.coordinates.length - 1]
+			return [{ end: first, stop: stops?.first }, { end: last, stop: stops?.last }].flatMap(({ end, stop }) => {
+				if (!end) {
+					return []
+				}
+				const place = stop && stop.meters < AT_LINE_END_METERS ? stop.place : undefined
+				return [{ coordinate: place?.coordinate ?? end, placeId: place?.definition.id, line: line.definition }]
+			})
+		})
+		badgeFeatures = ends.map(({ coordinate, line, placeId }) => ({ feature: new Feature(new Point(coordinate)), line, placeId }))
 		// Features added first win when names overlap: badges and dots always stay, then the busiest places.
 		placeFeatures = [...places].sort((a, b) => b.lineIds.length - a.lineIds.length).map(place => {
-			const badge = ends.find(({ end }) => distanceMeters(end, place.coordinate) < AT_LINE_END_METERS)
+			const besideBadge = ends.some(({ placeId }) => placeId === place.definition.id)
 			// Beside a badge, the name is placed relative to the badge, so that it never touches it.
-			return { feature: new Feature(new Point(badge?.end ?? place.coordinate)), place, besideBadge: badge !== undefined }
+			return { feature: new Feature(new Point(place.coordinate)), place, besideBadge }
 		})
 		styleBadges()
 		stylePlaces()

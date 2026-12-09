@@ -16,7 +16,9 @@ import { MAP_PROJECTION } from '@/map/config'
 import { itemAt } from '@/network/graph'
 import { formatDistance, lineBetween, lineEndPoints } from '@/network/routePoints'
 import { SNAPSHOT_DATE } from '@/network/sections'
+import { changeAtStops } from '@/routing/changes'
 import { describeRoute } from '@/routing/describe'
+import { nextStop, stopsAlong, travelledMeters } from '@/routing/ride'
 import { findRoute } from '@/routing/route'
 
 const { sections, status: loadStatus, errorMessage: loadError, source, retrying, load } = useSections(MAP_PROJECTION)
@@ -28,9 +30,13 @@ const network = computed(() => model.value.state === 'ready' ? model.value.netwo
 const lines = computed(() => model.value.state === 'ready' ? model.value.lines : [])
 const places = computed(() => model.value.state === 'ready' ? model.value.places : [])
 
-const route = computed(() => network.value && start.value && destination.value
-	? findRoute(network.value, lines.value, start.value.coordinate, destination.value.coordinate)
-	: undefined)
+/** The route with the fewest changes, each change moved to a stop that both lines serve. */
+const route = computed(() => {
+	const found = network.value && start.value && destination.value
+		? findRoute(network.value, lines.value, start.value.coordinate, destination.value.coordinate)
+		: undefined
+	return found && changeAtStops(found, places.value)
+})
 const routeDescription = computed(() => route.value && start.value && destination.value
 	? describeRoute(route.value, start.value, destination.value, lines.value, places.value)
 	: undefined)
@@ -38,18 +44,18 @@ const routeDescription = computed(() => route.value && start.value && destinatio
 /** The line pointed at in the legend: the others are washed out on the map, unless it is the chosen line already. */
 const highlightedLine = shallowRef<LineId>()
 
-/** The line whose two ends are start and destination, marked in the legend. */
+/** The line whose first and last stop are start and destination, marked in the legend. */
 const selectedLineId = computed(() => start.value && destination.value
-	? lineBetween(lines.value, start.value.coordinate, destination.value.coordinate)
+	? lineBetween(lines.value, places.value, start.value, destination.value)
 	: undefined)
 
 /** Until start and destination are both set, the map tells which one a click sets; not before the lines are there. */
 const mapHint = computed(() => network.value && (!start.value || !destination.value) ? clickTarget.value : undefined)
 
-/** A line clicked in the legend: start and destination at its two ends, in the direction of its route. */
+/** A line clicked in the legend: start and destination at its first and last stop, in the direction of its route. */
 function chooseLine (lineId: LineId): void {
 	const line = lines.value.find(candidate => candidate.definition.id === lineId)
-	const ends = line && lineEndPoints(line, lines.value, places.value)
+	const ends = line && lineEndPoints(line, places.value)
 	if (ends) {
 		chooseBoth(ends.start, ends.destination)
 	}
@@ -60,6 +66,15 @@ const { status: rideStatus, speed: rideSpeed, message: rideMessage, messageShown
 
 /** A ride is going on (not yet arrived): on small screens, the side panel shows only the ride. */
 const riding = computed(() => rideStatus.value === 'running' || rideStatus.value === 'paused')
+
+/** The stops along the route, in the order of travel. */
+const routeStops = computed(() => route.value ? stopsAlong(route.value, places.value) : [])
+
+/** During a ride, the name of the next stop ahead of the vehicle. */
+const upcomingStop = computed(() => {
+	const view = rideView.value
+	return route.value && view && riding.value ? nextStop(routeStops.value, travelledMeters(route.value, view.state))?.name : undefined
+})
 
 /**
  * On a phone in portrait, the panel below the map folds down to its head, and to the ride controls once there is a
@@ -93,7 +108,7 @@ const statusText = computed(() => {
 			const { network: graph, lines: resolved, places } = model.value
 			const edgeIds = new Set(resolved.flatMap(line => line.path.edgeIds))
 			const meters = [...edgeIds].reduce((sum, edgeId) => sum + itemAt(graph.edges, edgeId).lengthMeters, 0)
-			return `Stadtbahnnetz geladen: ${String(resolved.length)} Linien auf ${formatDistance(meters)} Strecke, ${String(places.length)} benannte Orte.`
+			return `Stadtbahnnetz geladen: ${String(resolved.length)} Linien auf ${formatDistance(meters)} Strecke, ${String(places.length)} Haltestellen.`
 		}
 	}
 })
@@ -275,6 +290,7 @@ function retry (): void {
 					:status="rideStatus"
 					:progress="rideProgress"
 					:length-meters="route.lengthMeters"
+					:next-stop="upcomingStop"
 					:message="rideMessage"
 					:message-shown="rideMessageShown"
 					@start="ride.start"

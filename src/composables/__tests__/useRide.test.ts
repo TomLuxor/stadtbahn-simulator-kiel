@@ -57,10 +57,10 @@ function setUp (from: string, to: string) {
 
 describe('riding a route', () => {
 	it('announces the departure, the change and the arrival', () => {
-		const { ride } = setUp('wik', 'mettenhof')
+		const { ride } = setUp('wik-kanal', 'juetlandring')
 		ride.start()
 		expect(ride.status.value).toBe('running')
-		expect(ride.message.value).toBe('Abfahrt: Wik, mit Linie 2.')
+		expect(ride.message.value).toBe('Abfahrt: Wik Kanal, mit Linie 2.')
 
 		while (ride.view.value?.state.legIndex === 0) {
 			runFor(100)
@@ -69,12 +69,12 @@ describe('riding a route', () => {
 
 		runFor(120_000)
 		expect(ride.status.value).toBe('arrived')
-		expect(ride.message.value).toBe('Angekommen: Mettenhof.')
+		expect(ride.message.value).toBe('Angekommen: Jütlandring.')
 		expect(ride.progress.value).toBe(1)
 	})
 
 	it('stands still while paused and goes on when resumed', () => {
-		const { ride } = setUp('wik', 'belvedere')
+		const { ride } = setUp('wik-kanal', 'belvedere')
 		ride.start()
 		runFor(3000)
 		ride.pause()
@@ -91,7 +91,7 @@ describe('riding a route', () => {
 	})
 
 	it('shows why it paused when the user did not ask for it', () => {
-		const { ride } = setUp('wik', 'belvedere')
+		const { ride } = setUp('wik-kanal', 'belvedere')
 		ride.start()
 		runFor(1000)
 		ride.pause('die Karte verschoben wurde')
@@ -102,10 +102,10 @@ describe('riding a route', () => {
 	})
 
 	it('ends when start or destination change', async () => {
-		const { ride, route } = setUp('wik', 'belvedere')
+		const { ride, route } = setUp('wik-kanal', 'belvedere')
 		ride.start()
 		runFor(2000)
-		route.value = findRoute(network, lines, placeById('wik').coordinate, placeById('karlstal').coordinate)
+		route.value = findRoute(network, lines, placeById('wik-kanal').coordinate, placeById('karlstal').coordinate)
 		await nextTick()
 		expect(ride.status.value).toBe('idle')
 		expect(ride.view.value).toBeUndefined()

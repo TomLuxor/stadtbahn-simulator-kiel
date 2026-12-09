@@ -11,7 +11,7 @@ import type { ResolvedLine } from './lines'
 
 import { closestPosition, distanceMeters } from './geometry'
 
-/** A place further than this from every line is a mistake in the place list. */
+/** A stop further than this from every line does not belong to any line; the farthest of the stops lies 36 m off. */
 const MAX_PLACE_DISTANCE_METERS = 150
 
 /** Lines pass through the same point if they come this close; on a shared track their coordinates are identical. */
@@ -58,7 +58,7 @@ export function closestOnLines (lines: readonly ResolvedLine[], point: Coordinat
 export function resolvePlace (lines: readonly ResolvedLine[], definition: PlaceDefinition): ResolvedPlace {
 	const position = closestOnLines(lines, fromLonLat(definition.coordinate, MAP_PROJECTION))
 	if (!position || position.distanceMeters > MAX_PLACE_DISTANCE_METERS) {
-		throw new Error(`Der Ort „${definition.name}“ liegt an keiner Linie.`)
+		throw new Error(`Die Haltestelle „${definition.name}“ liegt an keiner Linie.`)
 	}
 	return { definition, coordinate: position.coordinate, lineIds: position.lineIds }
 }

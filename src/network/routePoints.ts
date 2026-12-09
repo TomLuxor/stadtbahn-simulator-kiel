@@ -126,26 +126,43 @@ export function pickPoint (lines: readonly ResolvedLine[], places: readonly Reso
 	return pointNear(position, places, coordinate, resolution)
 }
 
-/** Start and destination at the two ends of a line, in the direction of its route: the whole line as a ride. */
-export function lineEndPoints (line: ResolvedLine, lines: readonly ResolvedLine[], places: readonly ResolvedPlace[]):
-	{ start: RoutePoint, destination: RoutePoint } | undefined {
-	const first = line.coordinates[0]
-	const last = line.coordinates[line.coordinates.length - 1]
-	const start = first && routePointAt(lines, places, first)
-	const destination = last && routePointAt(lines, places, last)
-	return start && destination ? { start, destination } : undefined
+/** The stops at the two ends of a line, in the direction of its route, and how far each is from its end. */
+export interface TerminalStops {
+	readonly first: { readonly place: ResolvedPlace, readonly meters: number }
+	readonly last: { readonly place: ResolvedPlace, readonly meters: number }
 }
 
-/** A start or destination this close to a line end counts as being at the end; places there lie within 0.2 m. */
-const LINE_END_METERS = 5
+/**
+ * The first and the last stop of a line: the stops of the line closest to its two ends. A line usually runs a
+ * little beyond its last stop (up to 83 m; at the Berufsbildungszentrum Gaarden 385 m, where the stop data
+ * has no stop).
+ */
+export function terminalStops (line: ResolvedLine, places: readonly ResolvedPlace[]): TerminalStops | undefined {
+	const onLine = places.filter(place => place.lineIds.includes(line.definition.id))
+	const first = line.coordinates[0]
+	const last = line.coordinates[line.coordinates.length - 1]
+	const nearestTo = (end: Coordinate | undefined): { place: ResolvedPlace, meters: number } | undefined => {
+		const nearest = end && nearestPlace(onLine, end, distanceMeters)
+		return nearest && { place: nearest.place, meters: nearest.distance }
+	}
+	const firstStop = nearestTo(first)
+	const lastStop = nearestTo(last)
+	return firstStop && lastStop ? { first: firstStop, last: lastStop } : undefined
+}
 
-/** The line that runs from one of the two points to the other, end to end, if there is one. */
-export function lineBetween (lines: readonly ResolvedLine[], a: Coordinate, b: Coordinate): LineId | undefined {
-	const near = (end: Coordinate | undefined, point: Coordinate): boolean => end !== undefined && distanceMeters(end, point) < LINE_END_METERS
+/** Start and destination at the first and the last stop of a line, in the direction of its route: the whole line as a ride. */
+export function lineEndPoints (line: ResolvedLine, places: readonly ResolvedPlace[]): { start: RoutePoint, destination: RoutePoint } | undefined {
+	const stops = terminalStops(line, places)
+	return stops && { start: placePoint(stops.first.place), destination: placePoint(stops.last.place) }
+}
+
+/** The line that runs from one of the two points to the other, first stop to last, if there is one. */
+export function lineBetween (lines: readonly ResolvedLine[], places: readonly ResolvedPlace[], a: RoutePoint, b: RoutePoint): LineId | undefined {
 	return lines.find(line => {
-		const first = line.coordinates[0]
-		const last = line.coordinates[line.coordinates.length - 1]
-		return (near(first, a) && near(last, b)) || (near(first, b) && near(last, a))
+		const stops = terminalStops(line, places)
+		const first = stops?.first.place.definition.id
+		const last = stops?.last.place.definition.id
+		return (first === a.id && last === b.id) || (first === b.id && last === a.id)
 	})?.definition.id
 }
 

@@ -1,6 +1,8 @@
 import type { Coordinate } from 'ol/coordinate'
 
-import { distanceMeters, pairs } from '@/network/geometry'
+import type { ResolvedPlace } from '@/network/places'
+
+import { closestPosition, distanceMeters, pairs } from '@/network/geometry'
 import { itemAt } from '@/network/graph'
 
 import type { Route, RouteLeg } from './route'
@@ -109,4 +111,46 @@ export function ridePosition (route: Route, state: RideState): RidePosition {
 /** Meters travelled since the start. */
 export function travelledMeters (route: Route, state: RideState): number {
 	return route.legs.slice(0, state.legIndex).reduce((sum, leg) => sum + leg.lengthMeters, 0) + state.metersOnLeg
+}
+
+/** A stop on a route: its name and how far from the start of the route it lies, in meters. */
+export interface RouteStop {
+	readonly id: string
+	readonly name: string
+	readonly meters: number
+}
+
+/** A stop lies on a leg if it comes this close; on a shared track the lines have the same coordinates. */
+const ON_LEG_METERS = 1
+
+/** The stops the route passes, in the order of travel: every stop of a leg's line on that leg, each once. */
+export function stopsAlong (route: Route, places: readonly ResolvedPlace[]): RouteStop[] {
+	const stops: RouteStop[] = []
+	let legStart = 0
+	for (const leg of route.legs) {
+		const cumulative = measures(leg)
+		const onLeg = places.flatMap(place => {
+			if (!place.lineIds.includes(leg.lineId) || stops.some(stop => stop.id === place.definition.id)) {
+				return []
+			}
+			const position = closestPosition(leg.coordinates, place.coordinate)
+			if (position.distanceMeters > ON_LEG_METERS) {
+				return []
+			}
+			const segmentStart = itemAt(cumulative, position.segment)
+			const meters = segmentStart + position.fraction * (itemAt(cumulative, position.segment + 1) - segmentStart)
+			return [{ id: place.definition.id, name: place.definition.name, meters: legStart + meters }]
+		})
+		stops.push(...onLeg.sort((a, b) => a.meters - b.meters))
+		legStart += leg.lengthMeters
+	}
+	return stops
+}
+
+/** A stop this little ahead of the vehicle counts as reached: the vehicle stands at it. */
+const AT_STOP_METERS = 1
+
+/** The next stop ahead of the vehicle, after `travelled` meters along the route; undefined after the last. */
+export function nextStop (stops: readonly RouteStop[], travelled: number): RouteStop | undefined {
+	return stops.find(stop => stop.meters > travelled + AT_STOP_METERS)
 }

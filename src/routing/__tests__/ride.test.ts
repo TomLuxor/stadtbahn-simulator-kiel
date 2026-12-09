@@ -7,15 +7,15 @@ import { itemAt } from '@/network/graph'
 import { advanceRide, CHANGE_STOP_MS, DEPARTURE_MS, type RideOptions, ridePosition, type RideState, startRide, travelledMeters } from '../ride'
 import { findRoute, type Route } from '../route'
 
-function wikToMettenhof (): Route {
-	const route = findRoute(network, lines, placeById('wik').coordinate, placeById('mettenhof').coordinate)
+function wikKanalToJuetlandring (): Route {
+	const route = findRoute(network, lines, placeById('wik-kanal').coordinate, placeById('juetlandring').coordinate)
 	if (route?.legs.length !== 2) {
-		throw new Error('Expected two legs from Wik to Mettenhof.')
+		throw new Error('Expected two legs from Wik Kanal to Jütlandring.')
 	}
 	return route
 }
 
-const route = wikToMettenhof()
+const route = wikKanalToJuetlandring()
 const FRAME_MS = 16
 const continuous: RideOptions = { metersPerSecond: 300, stepped: false, stepMs: 3000 }
 const stepped: RideOptions = { ...continuous, stepped: true }
@@ -49,7 +49,7 @@ describe('the ride', () => {
 		expect(arrival.arrived).toBe(true)
 		const seconds = (states.length - 1) * FRAME_MS / 1000
 		expect(seconds).toBeCloseTo((DEPARTURE_MS + CHANGE_STOP_MS) / 1000 + route.lengthMeters / continuous.metersPerSecond, 0)
-		expect(distanceMeters(ridePosition(route, arrival).coordinate, placeById('mettenhof').coordinate)).toBeLessThan(0.01)
+		expect(distanceMeters(ridePosition(route, arrival).coordinate, placeById('juetlandring').coordinate)).toBeLessThan(0.01)
 	})
 
 	it('stops at the change of line, where the first leg ends', () => {

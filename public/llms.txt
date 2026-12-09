@@ -2,7 +2,7 @@
 
 > Studentisches Projekt: eine Webkarte mit den vier geplanten Linien der Stadtbahn Kiel. Man wählt Start und Ziel auf dem Netz, die Anwendung findet die Route mit den wenigsten Umstiegen und fährt sie auf der Karte ab. Kein Angebot der Landeshauptstadt Kiel.
 
-Die Anwendung läuft im Browser, ist auf Deutsch und braucht JavaScript. Die Strecke kommt aus dem WFS der Landeshauptstadt Kiel (fällt er aus, aus einer mitgelieferten Kopie vom 14. November 2026), die Linien aus der Trassenstudie von 2022, die Hintergrundkarte aus dem WMS basemap.de. Start und Ziel sind ein beliebiger Punkt auf einer Linie oder einer von 23 benannten Orten (Linienenden, Abzweige, bekannte Orte). Haltestellen sind es nicht, denn kein öffentlicher Dienst veröffentlicht sie bisher.
+Die Anwendung läuft im Browser, ist auf Deutsch und braucht JavaScript. Die Strecke kommt aus dem WFS der Landeshauptstadt Kiel (fällt er aus, aus einer mitgelieferten Kopie vom 14. November 2026), die Linien aus der Trassenstudie von 2022, die Hintergrundkarte aus dem WMS basemap.de. Start und Ziel sind eine der 65 geplanten Haltestellen oder ein beliebiger Punkt auf einer Linie. Die Haltestellen hat das Stadtbahn-Team der Landeshauptstadt Kiel im Dezember 2026 auf Anfrage als Shapefile geschickt.
 
 Die vier Linien nach der Trassenstudie 2022:
 
@@ -20,11 +20,13 @@ Alle vier Linien fahren gemeinsam von der Andreas-Gayk-Straße über den Hauptba
 ## Dokumentation
 
 - [README](https://github.com/TomLuxor/stadtbahn-simulator-kiel/blob/main/README.md): Funktionen, Routensuche, Datenquellen, Barrierefreiheit, Installation (englisch)
+
 ## Daten
 
 - [WFS der Landeshauptstadt Kiel](https://ims.kiel.de/geodatenextern/services/Stadtplan/LHKielWmsWfs/MapServer/WFSServer?service=WFS&request=GetCapabilities): Layer `lhkiel:Trassenabschnitte`, die geplante Strecke, CC BY 4.0
 - [Metadaten der Trassenabschnitte](https://www.geoportal.de/info/8ae2e3a0-23ff-4551-b71f-3dba6972cb4b): Eintrag im Geoportal.de
 - [Trassenstudie, Endbericht Oktober 2022 (PDF)](https://www.kiel.de/de/umwelt_verkehr/_dokumente_kiel_bewegt_sich/endbericht/kiel_oepnv_system_endbericht_trassenstudie_fuer_ein_zukunftssicheres_oepnv_system_auf_eigener_trasse.pdf): das Liniennetz, Abschnitt 2.3
+- [Geplante Haltestellen](https://github.com/TomLuxor/stadtbahn-simulator-kiel/tree/main/data/haltestellen): Shapefile der Landeshauptstadt Kiel, Stand Dezember 2026
 - [WMS basemap.de Web Raster](https://sgx.geodatenzentrum.de/wms_basemapde?REQUEST=GetCapabilities&SERVICE=WMS): Hintergrundkarte, © GeoBasis-DE / BKG, CC BY 4.0
 
 ## Optional

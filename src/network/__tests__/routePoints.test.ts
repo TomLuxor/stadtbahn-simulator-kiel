@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { planarDistance } from '../geometry'
 import { closestOnLines } from '../places'
-import { describeLines, dragPoint, formatDistance, isSamePoint, LINE_PICK_PIXELS, lineBetween, lineEndPoints, pickPoint, placePoint } from '../routePoints'
+import { describeLines, dragPoint, formatDistance, isSamePoint, LINE_PICK_PIXELS, lineBetween, lineEndPoints, pickPoint, placePoint, terminalStops } from '../routePoints'
 import { at, farFromPlaces, lines, placeById, places } from './kielNetwork'
 
 describe('names of points', () => {
@@ -30,19 +30,19 @@ describe('names of points', () => {
 })
 
 describe('choosing a point with a click', () => {
-	it('chooses the place when the click hits its dot', () => {
+	it('chooses the stop when the click hits its dot', () => {
 		const hauptbahnhof = placeById('hauptbahnhof')
 		const [x = 0, y = 0] = hauptbahnhof.coordinate
 		// 5 pixels next to the place at 2 m per pixel.
 		expect(pickPoint(lines, places, [x + 10, y], 2)).toMatchObject({ kind: 'place', id: 'hauptbahnhof' })
 	})
 
-	it('chooses a point on the line between places and names it after the nearest place on that line', () => {
+	it('chooses a point on the line between stops and names it after the nearest stop on that line', () => {
 		const point = pickPoint(lines, places, farFromPlaces(), 1)
 		expect(point).toMatchObject({ kind: 'point', lineIds: ['2'] })
-		// The point farthest from all places lies between Wik and Belvedere.
+		// The point farthest from all stops lies between Nelkenweg and Weinberg.
 		expect(point?.name).toBe('Punkt auf Linie 2')
-		expect(point?.nearby).toMatch(/^[\d,]+ k?m von (Wik|Belvedere) entfernt$/)
+		expect(point?.nearby).toMatch(/^[\d,]+ k?m von (Nelkenweg|Weinberg) entfernt$/)
 	})
 
 	it('reaches a line from up to 20 pixels away, at any zoom', () => {
@@ -55,7 +55,9 @@ describe('choosing a point with a click', () => {
 	})
 
 	it('keeps a dragged point on the nearest line, however far the pointer strays', () => {
-		const pointer = at(10.10, 54.34)
+		// Away from the line where it is farthest from every stop, so that the point does not drop onto a stop.
+		const [x = 0, y = 0] = farFromPlaces()
+		const pointer = [x + 200, y + 200]
 		const position = closestOnLines(lines, pointer)
 		const distance = position ? planarDistance(position.coordinate, pointer) : 0
 		// Far beyond the reach of a click.
@@ -64,32 +66,37 @@ describe('choosing a point with a click', () => {
 		expect(dragPoint(lines, places, pointer, resolution)?.coordinate).toEqual(position?.coordinate)
 	})
 
-	it('drops a dragged point onto a place when it passes over its dot', () => {
+	it('drops a dragged point onto a stop when it passes over its dot', () => {
 		const [x = 0, y = 0] = placeById('hauptbahnhof').coordinate
 		expect(dragPoint(lines, places, [x + 10, y], 2)).toMatchObject({ kind: 'place', id: 'hauptbahnhof' })
 		expect(dragPoint(lines, places, farFromPlaces(), 1)).toMatchObject({ kind: 'point' })
 	})
 
-	it('puts start and destination of a whole line at its ends, in the direction of its route', () => {
-		const line2 = lines.find(line => line.definition.id === '2')
-		const ends = line2 && lineEndPoints(line2, lines, places)
-		expect(ends?.start).toMatchObject({ kind: 'place', id: 'elmschenhagen' })
-		expect(ends?.destination).toMatchObject({ kind: 'place', id: 'wik' })
-		// The route text of every line names its start first.
-		for (const line of lines) {
-			const { start } = lineEndPoints(line, lines, places) ?? {}
-			if (start?.kind === 'place') {
-				expect(line.definition.route.startsWith(start.name)).toBe(true)
-			}
+	it('puts start and destination of a whole line at its first and last stop, in the direction of its route', () => {
+		const endsOf = (lineId: string) => {
+			const line = lines.find(candidate => candidate.definition.id === lineId)
+			return line && lineEndPoints(line, places)
 		}
+		expect(endsOf('2')).toMatchObject({ start: { kind: 'place', id: 'krooger-kamp' }, destination: { kind: 'place', id: 'wik-kanal' } })
+		// Line 4 runs on for 385 m beyond its first stop, to the Berufsbildungszentrum Gaarden.
+		expect(endsOf('4')).toMatchObject({ start: { kind: 'place', id: 'am-langsee' }, destination: { kind: 'place', id: 'gurlittplatz' } })
 	})
 
-	it('knows which line runs from one point to the other, in either direction', () => {
-		const wik = placeById('wik').coordinate
-		const elmschenhagen = placeById('elmschenhagen').coordinate
-		expect(lineBetween(lines, elmschenhagen, wik)).toBe('2')
-		expect(lineBetween(lines, wik, elmschenhagen)).toBe('2')
-		expect(lineBetween(lines, wik, placeById('hauptbahnhof').coordinate)).toBeUndefined()
+	it('finds the last stop of every line close to its end, except at the Berufsbildungszentrum Gaarden', () => {
+		const meters = lines.flatMap(line => {
+			const stops = terminalStops(line, places)
+			return stops ? [stops.first.meters, stops.last.meters] : []
+		})
+		expect(meters).toHaveLength(8)
+		expect(meters.filter(distance => distance > 100)).toHaveLength(1)
+	})
+
+	it('knows which line runs from one stop to the other, first to last, in either direction', () => {
+		const wikKanal = placePoint(placeById('wik-kanal'))
+		const kroogerKamp = placePoint(placeById('krooger-kamp'))
+		expect(lineBetween(lines, places, kroogerKamp, wikKanal)).toBe('2')
+		expect(lineBetween(lines, places, wikKanal, kroogerKamp)).toBe('2')
+		expect(lineBetween(lines, places, wikKanal, placePoint(placeById('hauptbahnhof')))).toBeUndefined()
 	})
 
 	it('treats a start and destination as the same if they are less than 50 m apart', () => {

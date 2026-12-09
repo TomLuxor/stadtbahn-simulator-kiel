@@ -103,26 +103,29 @@ describe('the Kiel Stadtbahn network (WFS snapshot of 14 November 2026)', () => 
 	})
 
 	it.each([
-		['wik', ['2']],
-		['suchsdorf', ['1']],
-		['projensdorf', ['4']],
+		['wik-kanal', ['2']],
+		['rungholtplatz', ['1']],
+		['gurlittplatz', ['4']],
 		['torfende', ['1', '4']],
 		['belvedere', ['2']],
-		['cau', ['1', '4']],
+		['uni-audimax', ['1', '4']],
 		['ansgarkirche', ['1', '2', '4']],
 		['dreiecksplatz', ['1', '2', '4']],
 		['kurt-schumacher-platz', ['3']],
-		['andreas-gayk-strasse', ['1', '2', '3', '4']],
+		['andreas-gayk-strasse', ['1', '2', '4']],
+		['ziegelteich', ['3']],
 		['hauptbahnhof', ['1', '2', '3', '4']],
 		['karlstal', ['1', '2', '3', '4']],
 		['alfons-jonas-platz', ['1', '3']],
+		['helmholtzstrasse', ['2', '4']],
 		['am-langsee', ['2', '4']],
 		['wellingdorf', ['1', '3']],
-		['tiefe-allee', ['1', '3']],
-		['haw-kiel', ['1']],
-		['dietrichsdorf', ['3']],
-		['elmschenhagen', ['2']],
-	])('places %s on the lines %j', (id, lineIds) => {
+		['tiefe-allee-ost', ['1']],
+		['tiefe-allee-nord', ['3']],
+		['haw', ['1']],
+		['toni-jensen-schule', ['3']],
+		['krooger-kamp', ['2']],
+	])('places the stop %s on the lines %j', (id, lineIds) => {
 		const place = PLACES.find(candidate => candidate.id === id)
 		expect(place).toBeDefined()
 		if (place) {
@@ -130,10 +133,19 @@ describe('the Kiel Stadtbahn network (WFS snapshot of 14 November 2026)', () => 
 		}
 	})
 
-	it('places every named place on at least one line', () => {
+	it('places every stop on at least one line, at most 40 m from where the city put it', () => {
 		for (const place of PLACES) {
-			expect(resolvePlace(lines, place).lineIds.length).toBeGreaterThan(0)
+			const resolved = resolvePlace(lines, place)
+			const [lon = 0, lat = 0] = place.coordinate
+			expect(resolved.lineIds.length).toBeGreaterThan(0)
+			expect(distanceMeters(resolved.coordinate, at(lon, lat)), place.id).toBeLessThan(40)
 		}
+	})
+
+	it('has 65 stops with different names and IDs', () => {
+		expect(PLACES).toHaveLength(65)
+		expect(new Set(PLACES.map(place => place.name)).size).toBe(PLACES.length)
+		expect(new Set(PLACES.map(place => place.id)).size).toBe(PLACES.length)
 	})
 
 	it('takes no shortcuts: every step longer than the tolerance stays on the WFS track', () => {

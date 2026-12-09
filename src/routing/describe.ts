@@ -1,9 +1,12 @@
-import type { LineDefinition } from '@/data/lines'
+import type { Coordinate } from 'ol/coordinate'
+
+import type { LineDefinition, LineId } from '@/data/lines'
 import type { ResolvedLine } from '@/network/lines'
 import type { ResolvedPlace } from '@/network/places'
 
+import { distanceMeters } from '@/network/geometry'
 import { itemAt } from '@/network/graph'
-import { formatDistance, fullName, routePointAt, type RoutePoint } from '@/network/routePoints'
+import { formatDistance, type RoutePoint } from '@/network/routePoints'
 
 import type { Route } from './route'
 
@@ -35,17 +38,45 @@ function describeChanges (changes: number): string {
 	return changes === 1 ? '1 Umstieg' : `${String(changes)} Umstiege`
 }
 
+/** A stop this close to a change, served by both lines, is where the change happens. */
+const AT_CHANGE_METERS = 30
+
+function nearestStop (places: readonly ResolvedPlace[], coordinate: Coordinate): { place: ResolvedPlace, meters: number } | undefined {
+	let best: { place: ResolvedPlace, meters: number } | undefined
+	for (const place of places) {
+		const meters = distanceMeters(place.coordinate, coordinate)
+		if (!best || meters < best.meters) {
+			best = { place, meters }
+		}
+	}
+	return best
+}
+
 /**
- * Names the legs of a route: places by their names, the changes by the place where they happen. A point
+ * The name of a change: the stop there, if both lines serve it (see changeAtStops). A change at a junction
+ * without such a stop is named after the nearest stop of each line, as in "Andreas-Gayk-Straße / Ziegelteich".
+ */
+function changeName (places: readonly ResolvedPlace[], coordinate: Coordinate, from: LineId, to: LineId): string {
+	const shared = nearestStop(places.filter(place => place.lineIds.includes(from) && place.lineIds.includes(to)), coordinate)
+	if (shared && shared.meters < AT_CHANGE_METERS) {
+		return shared.place.definition.name
+	}
+	const fromStop = nearestStop(places.filter(place => place.lineIds.includes(from)), coordinate)?.place.definition.name
+	const toStop = nearestStop(places.filter(place => place.lineIds.includes(to)), coordinate)?.place.definition.name
+	if (!fromStop || !toStop) {
+		return 'unbenannter Punkt'
+	}
+	return fromStop === toStop ? fromStop : `${fromStop} / ${toStop}`
+}
+
+/**
+ * Names the legs of a route: stops by their names, the changes by the stop where they happen. A point
  * chosen on the map is "Startpunkt" or "Zielpunkt" here; where it lies stands in the form and above its
  * marker, and would make the sentences hard to follow.
  */
 export function describeRoute (route: Route, start: RoutePoint, destination: RoutePoint, lines: readonly ResolvedLine[], places: readonly ResolvedPlace[]): RouteDescription {
-	const changeNames = route.legs.slice(0, -1).map(leg => {
-		const end = itemAt(leg.coordinates, leg.coordinates.length - 1)
-		const point = routePointAt(lines, places, end)
-		return point ? fullName(point) : 'unbenannter Punkt'
-	})
+	const changeNames = route.legs.slice(0, -1).map((leg, index) =>
+		changeName(places, itemAt(leg.coordinates, leg.coordinates.length - 1), leg.lineId, itemAt(route.legs, index + 1).lineId))
 	const froms = [start.kind === 'point' ? 'vom Startpunkt' : `von ${start.name}`, ...changeNames.map(name => `von ${name}`)]
 	const tos = [...changeNames.map(name => `bis ${name}`), destination.kind === 'point' ? 'bis zum Zielpunkt' : `bis ${destination.name}`]
 	const legs = route.legs.map((leg, index) => {

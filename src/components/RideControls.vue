@@ -9,6 +9,8 @@ const props = defineProps<{
 	/** Share of the route travelled, from 0 to 1. */
 	progress: number
 	lengthMeters: number
+	/** During a ride, the name of the next stop. */
+	nextStop: string | undefined
 	/** Departure, changes and arrival, for the live region. */
 	message: string
 	/** The message is shown, not only read out: a pause the user did not ask for. */
@@ -103,6 +105,13 @@ async function onStop (): Promise<void> {
 					{{ option.label }}
 				</label>
 			</fieldset>
+			<!-- Not a live region: at the simulated speed, a stop comes every second or two. -->
+			<p
+				v-if="nextStop"
+				class="ride-controls__next-stop"
+			>
+				Nächster Halt: <strong>{{ nextStop }}</strong>
+			</p>
 			<div
 				v-if="status !== 'idle'"
 				class="kern-progress ride-controls__progress"
@@ -263,6 +272,7 @@ async function onStop (): Promise<void> {
 }
 
 .ride-controls__progress-label,
+.ride-controls__next-stop,
 .ride-controls__message {
 	margin: 0;
 	font-size: var(--kern-font-size-14);
