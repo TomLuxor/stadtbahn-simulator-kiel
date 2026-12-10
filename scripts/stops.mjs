@@ -1,5 +1,5 @@
 // Turns the planned stops of the City of Kiel (data/haltestellen, a point shapefile in ETRS89 / UTM zone 32N,
-// EPSG:25832) into src/data/places.ts. Run it again after replacing the shapefile:
+// EPSG:25832) into src/data/stops.ts. Run it again after replacing the shapefile:
 //
 //     node scripts/stops.mjs
 //
@@ -10,7 +10,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const SOURCE = new URL('../data/haltestellen/Haltestellen', import.meta.url)
-const TARGET = new URL('../src/data/places.ts', import.meta.url)
+const TARGET = new URL('../src/data/stops.ts', import.meta.url)
 
 /**
  * Names as they are in the shapefile, and as the app shows them: spelling mistakes (both platforms of a stop
@@ -140,10 +140,10 @@ const entries = stops.map(({ id, name, lon, lat }) =>
 writeFileSync(TARGET, `import type { Coordinate } from 'ol/coordinate'
 
 /**
- * A planned stop, which keyboard and screen reader users can choose as start or destination. In the code a
- * stop is a place: a named point on the network. Which lines serve it is computed, not stored.
+ * A planned stop, which keyboard and screen reader users can choose as start or destination: a named point on
+ * the network. Which lines serve it is computed, not stored.
  */
-export interface PlaceDefinition {
+export interface StopDefinition {
 	readonly id: string
 	readonly name: string
 	/** Longitude and latitude; the stop is moved onto the nearest line. */
@@ -157,8 +157,8 @@ export interface PlaceDefinition {
  * of the planned stops (data/haltestellen, December 2026). Written by scripts/stops.mjs, which merges the two
  * platforms of a stop into one point between them and corrects a few names; change the script, not this file.
  */
-export const PLACES: readonly PlaceDefinition[] = [
+export const STOPS: readonly StopDefinition[] = [
 ${entries.join('\n')}
 ]
 `)
-console.log(`${String(stops.length)} stops written to src/data/places.ts.`)
+console.log(`${String(stops.length)} stops written to src/data/stops.ts.`)

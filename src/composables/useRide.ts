@@ -91,14 +91,14 @@ export function useRide (
 		lastTime = time
 		const next = advanceRide(currentRoute, current, elapsed, options())
 		state.value = next
-		const stops = description.value?.stops ?? []
+		const waypoints = description.value?.waypoints ?? []
 		if (next.legIndex !== current.legIndex) {
 			const line = description.value?.legs[next.legIndex]?.line.name ?? ''
-			announce(`${stops[next.legIndex] ?? ''}: Umstieg in ${line}.`)
+			announce(`${waypoints[next.legIndex] ?? ''}: Umstieg in ${line}.`)
 		}
 		if (next.arrived) {
 			status.value = 'arrived'
-			announce(`Angekommen: ${stops[stops.length - 1] ?? ''}.`)
+			announce(`Angekommen: ${waypoints[waypoints.length - 1] ?? ''}.`)
 			return
 		}
 		frame = requestAnimationFrame(tick)
@@ -113,7 +113,7 @@ export function useRide (
 		state.value = startRide(options())
 		status.value = 'running'
 		const line = description.value?.legs[0]?.line.name ?? ''
-		announce(`Abfahrt: ${description.value?.stops[0] ?? ''}, mit ${line}.`)
+		announce(`Abfahrt: ${description.value?.waypoints[0] ?? ''}, mit ${line}.`)
 		frame = requestAnimationFrame(tick)
 	}
 

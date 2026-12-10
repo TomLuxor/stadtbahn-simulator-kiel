@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick } from 'vue'
 
-import type { ResolvedPlace } from '@/network/places'
+import type { ResolvedStop } from '@/network/stops'
 
 import { type Endpoint, ENDPOINT_WORDS } from '@/composables/useRouteSelection'
-import { describeLines, placePoint, type RoutePoint } from '@/network/routePoints'
+import { describeLines, stopPoint, type RoutePoint } from '@/network/routePoints'
 
 import PinIcon from './PinIcon.vue'
 
 const props = defineProps<{
-	places: readonly ResolvedPlace[]
+	stops: readonly ResolvedStop[]
 	start: RoutePoint | undefined
 	destination: RoutePoint | undefined
 	/** Result of the last map click or refused choice, for the live region. */
@@ -25,8 +25,8 @@ const emit = defineEmits<{
 	swap: []
 }>()
 
-/** Alphabetical, so that typing the first letters in a closed list jumps to a place. */
-const sortedPlaces = computed(() => [...props.places].sort((a, b) => a.definition.name.localeCompare(b.definition.name, 'de')))
+/** Alphabetical, so that typing the first letters in a closed list jumps to a stop. */
+const sortedStops = computed(() => [...props.stops].sort((a, b) => a.definition.name.localeCompare(b.definition.name, 'de')))
 
 const fields = computed(() => [
 	{ endpoint: 'start', title: ENDPOINT_WORDS.start.title, point: props.start, other: props.destination },
@@ -38,9 +38,9 @@ async function onChange (endpoint: Endpoint, event: Event): Promise<void> {
 	if (!(select instanceof HTMLSelectElement)) {
 		return
 	}
-	const place = props.places.find(candidate => candidate.definition.id === select.value)
-	if (place) {
-		emit('choose', endpoint, placePoint(place))
+	const stop = props.stops.find(candidate => candidate.definition.id === select.value)
+	if (stop) {
+		emit('choose', endpoint, stopPoint(stop))
 	}
 	// A refused choice leaves the props unchanged, so the list has to show the current choice again by itself.
 	await nextTick()
@@ -115,12 +115,12 @@ async function onChange (endpoint: Endpoint, event: Event): Promise<void> {
 						{{ field.point.name }}
 					</option>
 					<option
-						v-for="place in sortedPlaces"
-						:key="place.definition.id"
-						:value="place.definition.id"
-						:disabled="place.definition.id === field.other?.id"
+						v-for="stop in sortedStops"
+						:key="stop.definition.id"
+						:value="stop.definition.id"
+						:disabled="stop.definition.id === field.other?.id"
 					>
-						{{ place.definition.name }} ({{ describeLines(place.lineIds) }})
+						{{ stop.definition.name }} ({{ describeLines(stop.lineIds) }})
 					</option>
 				</select>
 			</div>

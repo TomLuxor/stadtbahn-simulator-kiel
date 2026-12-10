@@ -1,4 +1,4 @@
-import type { ResolvedPlace } from '@/network/places'
+import type { ResolvedStop } from '@/network/stops'
 
 import { closestPosition, polylineLengthMeters, positionIndex, subPolyline } from '@/network/geometry'
 import { itemAt } from '@/network/graph'
@@ -12,13 +12,13 @@ const ON_LEG_METERS = 1
 const MIN_LEG_METERS = 1
 
 /** The position of the last stop on `leg` that both lines serve, as a fractional vertex index; undefined if there is none. */
-function lastSharedStop (leg: RouteLeg, next: RouteLeg, places: readonly ResolvedPlace[]): number | undefined {
+function lastSharedStop (leg: RouteLeg, next: RouteLeg, stops: readonly ResolvedStop[]): number | undefined {
 	let last: number | undefined
-	for (const place of places) {
-		if (!place.lineIds.includes(leg.lineId) || !place.lineIds.includes(next.lineId)) {
+	for (const stop of stops) {
+		if (!stop.lineIds.includes(leg.lineId) || !stop.lineIds.includes(next.lineId)) {
 			continue
 		}
-		const position = closestPosition(leg.coordinates, place.coordinate)
+		const position = closestPosition(leg.coordinates, stop.coordinate)
 		if (position.distanceMeters <= ON_LEG_METERS && (last === undefined || positionIndex(position) > last)) {
 			last = positionIndex(position)
 		}
@@ -32,12 +32,12 @@ function lastSharedStop (leg: RouteLeg, next: RouteLeg, places: readonly Resolve
  * stop to the junction too (the track is a tree, so two lines share one stretch at most), and the number of
  * changes stays the same. Where the two lines share no stop on the leg, the change stays at the junction.
  */
-export function changeAtStops (route: Route, places: readonly ResolvedPlace[]): Route {
+export function changeAtStops (route: Route, stops: readonly ResolvedStop[]): Route {
 	const legs = [...route.legs]
 	for (let index = 0; index < legs.length - 1; index++) {
 		const leg = itemAt(legs, index)
 		const next = itemAt(legs, index + 1)
-		const stop = lastSharedStop(leg, next, places)
+		const stop = lastSharedStop(leg, next, stops)
 		if (stop === undefined) {
 			continue
 		}

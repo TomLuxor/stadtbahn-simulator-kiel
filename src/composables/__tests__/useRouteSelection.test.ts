@@ -6,7 +6,7 @@ import { at } from '@/network/__tests__/kielNetwork'
 
 import { useRouteSelection } from '../useRouteSelection'
 
-const point = (id: string, lon: number): RoutePoint => ({ kind: 'place', id, name: id, coordinate: at(lon, 54.32), lineIds: ['1'] })
+const point = (id: string, lon: number): RoutePoint => ({ kind: 'stop', id, name: id, coordinate: at(lon, 54.32), lineIds: ['1'] })
 const a = point('A', 10.10)
 const b = point('B', 10.12)
 const c = point('C', 10.14)

@@ -7,7 +7,7 @@ import { Circle, Fill, Stroke, Style, Text } from 'ol/style'
 
 import type { LineDefinition, LineId } from '@/data/lines'
 import type { ResolvedLine } from '@/network/lines'
-import type { ResolvedPlace } from '@/network/places'
+import type { ResolvedStop } from '@/network/stops'
 
 import { terminalStops } from '@/network/routePoints'
 
@@ -16,7 +16,7 @@ import { animationDuration } from './motion'
 
 const BADGE_RADIUS = 12
 const DOT_RADIUS = 5
-/** Space between a dot or badge and the place name, in pixels. */
+/** Space between a dot or badge and the stop name, in pixels. */
 const LABEL_GAP = 8
 /**
  * The last stop of a line this close to the line end is marked by the line's badge instead of a dot, and the
@@ -81,16 +81,16 @@ function dotStyle (scale: number, steady: boolean): Style {
 const restingDotStyle = dotStyle(1, true)
 
 /**
- * The name of a place beside its dot or badge; bold while the start or destination is on it, and as much
+ * The name of a stop beside its dot or badge; bold while the start or destination is on it, and as much
  * further away as the dot or badge has grown, or it would touch it and be left out.
  */
-function labelStyle (place: ResolvedPlace, besideBadge: boolean, chosen: boolean): Style {
+function labelStyle (stop: ResolvedStop, besideBadge: boolean, chosen: boolean): Style {
 	const radius = besideBadge ? BADGE_RADIUS * (chosen ? CHOSEN_SCALE.badge : 1) : DOT_RADIUS * (chosen ? CHOSEN_SCALE.dot : 1)
 	const offset = radius + LABEL_GAP + (chosen ? 1 : 0)
-	const left = place.definition.labelSide === 'left'
+	const left = stop.definition.labelSide === 'left'
 	return new Style({
 		text: new Text({
-			text: place.definition.name,
+			text: stop.definition.name,
 			font: `${chosen ? '700' : '500'} 14px "Fira Sans", sans-serif`,
 			textAlign: left ? 'right' : 'left',
 			offsetX: left ? -offset : offset,
@@ -104,13 +104,13 @@ function labelStyle (place: ResolvedPlace, besideBadge: boolean, chosen: boolean
 interface BadgeFeature {
 	readonly feature: Feature
 	readonly line: LineDefinition
-	readonly placeId: string | undefined
+	readonly stopId: string | undefined
 }
 
-/** A place: its name, beside a badge, or its dot and name. */
-interface PlaceFeature {
+/** A stop: its name, beside a badge, or its dot and name. */
+interface StopFeature {
 	readonly feature: Feature
-	readonly place: ResolvedPlace
+	readonly stop: ResolvedStop
 	readonly besideBadge: boolean
 }
 
@@ -139,66 +139,66 @@ function scaleAt (pop: Pop, time: number): number {
  * stop, the badge marks the stop instead of a dot. Names that would overlap a badge, a dot
  * or another name are left out until the map is zoomed in (decluttering).
  */
-export function createPlaceLayer (): {
+export function createStopLayer (): {
 	layer: VectorLayer
-	showPlaces: (places: readonly ResolvedPlace[], lines: readonly ResolvedLine[]) => void
+	showStops: (stops: readonly ResolvedStop[], lines: readonly ResolvedLine[]) => void
 	highlight: (lineId: LineId | undefined) => void
-	markChosen: (placeIds: readonly string[]) => void
+	markChosen: (stopIds: readonly string[]) => void
 } {
 	const source = new VectorSource()
 	const layer = new VectorLayer({ source, declutter: true })
 	let badgeFeatures: BadgeFeature[] = []
-	let placeFeatures: PlaceFeature[] = []
+	let stopFeatures: StopFeature[] = []
 	let highlighted: LineId | undefined
-	/** The places the start or destination is on. */
+	/** The stops the start or destination is on. */
 	let chosen: readonly string[] = []
-	/** The scale of each dot or badge that is not at its normal size, by place ID. */
+	/** The scale of each dot or badge that is not at its normal size, by stop ID. */
 	const scales = new Map<string, number>()
 	const pops = new Map<string, Pop>()
 	let frame: number | undefined
 
 	function styleBadges (): void {
-		for (const { feature, line, placeId } of badgeFeatures) {
+		for (const { feature, line, stopId } of badgeFeatures) {
 			const faded = highlighted !== undefined && highlighted !== line.id
-			const scale = placeId === undefined ? 1 : scales.get(placeId) ?? 1
-			feature.setStyle(badgeStyle(line, faded, scale, placeId === undefined || !pops.has(placeId)))
+			const scale = stopId === undefined ? 1 : scales.get(stopId) ?? 1
+			feature.setStyle(badgeStyle(line, faded, scale, stopId === undefined || !pops.has(stopId)))
 		}
 	}
 
-	function stylePlaces (): void {
-		for (const { feature, place, besideBadge } of placeFeatures) {
-			const id = place.definition.id
-			const label = labelStyle(place, besideBadge, chosen.includes(id))
+	function styleStops (): void {
+		for (const { feature, stop, besideBadge } of stopFeatures) {
+			const id = stop.definition.id
+			const label = labelStyle(stop, besideBadge, chosen.includes(id))
 			const scale = scales.get(id)
 			const dot = scale === undefined ? restingDotStyle : dotStyle(scale, !pops.has(id))
 			feature.setStyle(besideBadge ? label : [dot, label])
 		}
 	}
 
-	function showPlaces (places: readonly ResolvedPlace[], lines: readonly ResolvedLine[]): void {
+	function showStops (stops: readonly ResolvedStop[], lines: readonly ResolvedLine[]): void {
 		const ends = lines.flatMap(line => {
-			const stops = terminalStops(line, places)
+			const terminal = terminalStops(line, stops)
 			const first = line.coordinates[0]
 			const last = line.coordinates[line.coordinates.length - 1]
-			return [{ end: first, stop: stops?.first }, { end: last, stop: stops?.last }].flatMap(({ end, stop }) => {
+			return [{ end: first, nearest: terminal?.first }, { end: last, nearest: terminal?.last }].flatMap(({ end, nearest }) => {
 				if (!end) {
 					return []
 				}
-				const place = stop && stop.meters < AT_LINE_END_METERS ? stop.place : undefined
-				return [{ coordinate: place?.coordinate ?? end, placeId: place?.definition.id, line: line.definition }]
+				const stop = nearest && nearest.meters < AT_LINE_END_METERS ? nearest.stop : undefined
+				return [{ coordinate: stop?.coordinate ?? end, stopId: stop?.definition.id, line: line.definition }]
 			})
 		})
-		badgeFeatures = ends.map(({ coordinate, line, placeId }) => ({ feature: new Feature(new Point(coordinate)), line, placeId }))
-		// Features added first win when names overlap: badges and dots always stay, then the busiest places.
-		placeFeatures = [...places].sort((a, b) => b.lineIds.length - a.lineIds.length).map(place => {
-			const besideBadge = ends.some(({ placeId }) => placeId === place.definition.id)
+		badgeFeatures = ends.map(({ coordinate, line, stopId }) => ({ feature: new Feature(new Point(coordinate)), line, stopId }))
+		// Features added first win when names overlap: badges and dots always stay, then the busiest stops.
+		stopFeatures = [...stops].sort((a, b) => b.lineIds.length - a.lineIds.length).map(stop => {
+			const besideBadge = ends.some(({ stopId }) => stopId === stop.definition.id)
 			// Beside a badge, the name is placed relative to the badge, so that it never touches it.
-			return { feature: new Feature(new Point(place.coordinate)), place, besideBadge }
+			return { feature: new Feature(new Point(stop.coordinate)), stop, besideBadge }
 		})
 		styleBadges()
-		stylePlaces()
+		styleStops()
 		source.clear()
-		source.addFeatures([...badgeFeatures, ...placeFeatures].map(({ feature }) => feature))
+		source.addFeatures([...badgeFeatures, ...stopFeatures].map(({ feature }) => feature))
 	}
 
 	/** The badges of every line but `lineId` washed out; undefined shows all alike. */
@@ -220,26 +220,26 @@ export function createPlaceLayer (): {
 			}
 		}
 		styleBadges()
-		stylePlaces()
+		styleStops()
 		if (pops.size > 0) {
 			frame = requestAnimationFrame(step)
 		}
 	}
 
 	/**
-	 * Marks the places the start or destination is on: their dot or badge pops when a pin lands and stays a
+	 * Marks the stops the start or destination is on: their dot or badge pops when a pin lands and stays a
 	 * little larger, and shrinks back when the pin leaves. Called while a pin is dragged, so only on a change.
 	 * With reduced motion the size changes at once.
 	 */
-	function markChosen (placeIds: readonly string[]): void {
-		if (placeIds.length === chosen.length && placeIds.every(id => chosen.includes(id))) {
+	function markChosen (stopIds: readonly string[]): void {
+		if (stopIds.length === chosen.length && stopIds.every(id => chosen.includes(id))) {
 			return
 		}
 		const startTime = performance.now()
 		const duration = animationDuration(POP_MS)
-		const atBadge = new Set(badgeFeatures.map(({ placeId }) => placeId))
-		for (const id of new Set([...placeIds, ...chosen])) {
-			const landing = placeIds.includes(id)
+		const atBadge = new Set(badgeFeatures.map(({ stopId }) => stopId))
+		for (const id of new Set([...stopIds, ...chosen])) {
+			const landing = stopIds.includes(id)
 			if (landing === chosen.includes(id)) {
 				continue
 			}
@@ -254,18 +254,18 @@ export function createPlaceLayer (): {
 				? { startTime, duration, from, to, peak: to * POP_SCALE }
 				: { startTime, duration: duration / 2, from, to, peak: undefined })
 		}
-		chosen = placeIds
+		chosen = stopIds
 		for (const [id, scale] of scales) {
 			if (scale === 1 && !pops.has(id)) {
 				scales.delete(id)
 			}
 		}
 		styleBadges()
-		stylePlaces()
+		styleStops()
 		if (pops.size > 0 && frame === undefined) {
 			frame = requestAnimationFrame(step)
 		}
 	}
 
-	return { layer, showPlaces, highlight, markChosen }
+	return { layer, showStops, highlight, markChosen }
 }

@@ -39,7 +39,7 @@ function pinStyle (svg: string): Style {
 /**
  * Start and destination as pins, in the colors of the logo: the start black with a white dot, the destination
  * signal yellow in a black outline with a black dot; they differ in lightness, not only in hue. A change of
- * line is a white disc in a dark ring, larger than the dots of the places.
+ * line is a white disc in a dark ring, larger than the dots of the stops.
  */
 const MARKER_STYLES: Readonly<Record<'start' | 'destination' | 'change', Style[]>> = {
 	start: [pinStyle(pinSvg(MAP_COLORS.onSignal, undefined, MAP_COLORS.casing))],
@@ -93,7 +93,7 @@ function marker (coordinate: Coordinate, style: Style[]): Feature {
 	return feature
 }
 
-/** A layer with the start, destination and change markers and the vehicle, on its own canvas above the place names. */
+/** A layer with the start, destination and change markers and the vehicle, on its own canvas above the stop names. */
 export function createSelectionLayer (): {
 	layer: VectorLayer
 	showSelection: (start: RoutePoint | undefined, destination: RoutePoint | undefined, changes: readonly Coordinate[]) => void

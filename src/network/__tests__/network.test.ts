@@ -2,12 +2,12 @@ import type { Coordinate } from 'ol/coordinate'
 
 import { describe, expect, it } from 'vitest'
 
-import { PLACES } from '@/data/places'
+import { STOPS } from '@/data/stops'
 
 import { closestPosition, distanceMeters, pairs, splitPolyline } from '../geometry'
 import { buildNetwork, DEFAULT_TOLERANCE_METERS, findShortestPath, itemAt, nearestNode, type NetworkPart } from '../graph'
-import { resolvePlace } from '../places'
 import { sectionParts } from '../sections'
+import { resolveStop } from '../stops'
 import { at, lines, network, sections } from './kielNetwork'
 
 const part = (sectionId: number, ...lonLats: [number, number][]): NetworkPart => ({
@@ -125,27 +125,27 @@ describe('the Kiel Stadtbahn network (WFS snapshot of 14 November 2026)', () => 
 		['haw', ['1']],
 		['toni-jensen-schule', ['3']],
 		['krooger-kamp', ['2']],
-	])('places the stop %s on the lines %j', (id, lineIds) => {
-		const place = PLACES.find(candidate => candidate.id === id)
-		expect(place).toBeDefined()
-		if (place) {
-			expect(resolvePlace(lines, place).lineIds).toEqual(lineIds)
+	])('puts the stop %s on the lines %j', (id, lineIds) => {
+		const stop = STOPS.find(candidate => candidate.id === id)
+		expect(stop).toBeDefined()
+		if (stop) {
+			expect(resolveStop(lines, stop).lineIds).toEqual(lineIds)
 		}
 	})
 
-	it('places every stop on at least one line, at most 40 m from where the city put it', () => {
-		for (const place of PLACES) {
-			const resolved = resolvePlace(lines, place)
-			const [lon = 0, lat = 0] = place.coordinate
+	it('puts every stop on at least one line, at most 40 m from where the city put it', () => {
+		for (const stop of STOPS) {
+			const resolved = resolveStop(lines, stop)
+			const [lon = 0, lat = 0] = stop.coordinate
 			expect(resolved.lineIds.length).toBeGreaterThan(0)
-			expect(distanceMeters(resolved.coordinate, at(lon, lat)), place.id).toBeLessThan(40)
+			expect(distanceMeters(resolved.coordinate, at(lon, lat)), stop.id).toBeLessThan(40)
 		}
 	})
 
 	it('has 65 stops with different names and IDs', () => {
-		expect(PLACES).toHaveLength(65)
-		expect(new Set(PLACES.map(place => place.name)).size).toBe(PLACES.length)
-		expect(new Set(PLACES.map(place => place.id)).size).toBe(PLACES.length)
+		expect(STOPS).toHaveLength(65)
+		expect(new Set(STOPS.map(stop => stop.name)).size).toBe(STOPS.length)
+		expect(new Set(STOPS.map(stop => stop.id)).size).toBe(STOPS.length)
 	})
 
 	it('takes no shortcuts: every step longer than the tolerance stays on the WFS track', () => {

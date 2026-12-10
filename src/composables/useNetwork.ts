@@ -1,19 +1,19 @@
 import { computed, type Ref } from 'vue'
 
 import { LINES } from '@/data/lines'
-import { PLACES } from '@/data/places'
+import { STOPS } from '@/data/stops'
 import { buildNetwork, type Network } from '@/network/graph'
 import { type ResolvedLine, resolveLine } from '@/network/lines'
-import { type ResolvedPlace, resolvePlace } from '@/network/places'
 import { type Section, sectionParts } from '@/network/sections'
+import { type ResolvedStop, resolveStop } from '@/network/stops'
 
 export type NetworkModel =
 	| { readonly state: 'empty' }
-	| { readonly state: 'ready', readonly network: Network, readonly lines: readonly ResolvedLine[], readonly places: readonly ResolvedPlace[] }
+	| { readonly state: 'ready', readonly network: Network, readonly lines: readonly ResolvedLine[], readonly stops: readonly ResolvedStop[] }
 	| { readonly state: 'error', readonly message: string }
 
 /**
- * Builds the network graph, the lines and the places whenever the sections change. A failure here means the
+ * Builds the network graph, the lines and the stops whenever the sections change. A failure here means the
  * WFS data no longer fits the line definitions (for example after the city changed the route), so it is
  * reported instead of drawing wrong lines.
  */
@@ -26,8 +26,8 @@ export function useNetwork (sections: Readonly<Ref<readonly Section[]>>) {
 		try {
 			const network = buildNetwork(sectionParts(sections.value))
 			const lines = LINES.map(line => resolveLine(network, line))
-			const places = PLACES.map(place => resolvePlace(lines, place))
-			return { state: 'ready', network, lines, places }
+			const stops = STOPS.map(stop => resolveStop(lines, stop))
+			return { state: 'ready', network, lines, stops }
 		} catch (error) {
 			return { state: 'error', message: error instanceof Error ? error.message : 'Unbekannter Fehler.' }
 		}

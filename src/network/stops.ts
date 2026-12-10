@@ -3,7 +3,7 @@ import type { Coordinate } from 'ol/coordinate'
 import { fromLonLat } from 'ol/proj'
 
 import type { LineId } from '@/data/lines'
-import type { PlaceDefinition } from '@/data/places'
+import type { StopDefinition } from '@/data/stops'
 
 import { MAP_PROJECTION } from '@/map/config'
 
@@ -12,7 +12,7 @@ import type { ResolvedLine } from './lines'
 import { closestPosition, distanceMeters } from './geometry'
 
 /** A stop further than this from every line does not belong to any line; the farthest of the stops lies 36 m off. */
-const MAX_PLACE_DISTANCE_METERS = 150
+const MAX_STOP_DISTANCE_METERS = 150
 
 /** Lines pass through the same point if they come this close; on a shared track their coordinates are identical. */
 const SAME_POINT_METERS = 1
@@ -27,11 +27,11 @@ export interface LinePosition {
 	readonly lineIds: readonly LineId[]
 }
 
-export interface ResolvedPlace {
-	readonly definition: PlaceDefinition
+export interface ResolvedStop {
+	readonly definition: StopDefinition
 	/** Point on the network in the map projection. */
 	readonly coordinate: Coordinate
-	/** Lines passing through the place, in the order of the line list. */
+	/** Lines passing through the stop, in the order of the line list. */
 	readonly lineIds: readonly LineId[]
 }
 
@@ -54,10 +54,10 @@ export function closestOnLines (lines: readonly ResolvedLine[], point: Coordinat
 	return { coordinate, distanceMeters: best.position.distanceMeters, lineIds }
 }
 
-/** Moves a place onto the nearest line and finds every line that passes through it. */
-export function resolvePlace (lines: readonly ResolvedLine[], definition: PlaceDefinition): ResolvedPlace {
+/** Moves a stop onto the nearest line and finds every line that passes through it. */
+export function resolveStop (lines: readonly ResolvedLine[], definition: StopDefinition): ResolvedStop {
 	const position = closestOnLines(lines, fromLonLat(definition.coordinate, MAP_PROJECTION))
-	if (!position || position.distanceMeters > MAX_PLACE_DISTANCE_METERS) {
+	if (!position || position.distanceMeters > MAX_STOP_DISTANCE_METERS) {
 		throw new Error(`Die Haltestelle „${definition.name}“ liegt an keiner Linie.`)
 	}
 	return { definition, coordinate: position.coordinate, lineIds: position.lineIds }

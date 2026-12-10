@@ -28,17 +28,17 @@ const statusMessage = useTemplateRef<HTMLParagraphElement>('statusMessage')
 
 const network = computed(() => model.value.state === 'ready' ? model.value.network : undefined)
 const lines = computed(() => model.value.state === 'ready' ? model.value.lines : [])
-const places = computed(() => model.value.state === 'ready' ? model.value.places : [])
+const stops = computed(() => model.value.state === 'ready' ? model.value.stops : [])
 
 /** The route with the fewest changes, each change moved to a stop that both lines serve. */
 const route = computed(() => {
 	const found = network.value && start.value && destination.value
 		? findRoute(network.value, lines.value, start.value.coordinate, destination.value.coordinate)
 		: undefined
-	return found && changeAtStops(found, places.value)
+	return found && changeAtStops(found, stops.value)
 })
 const routeDescription = computed(() => route.value && start.value && destination.value
-	? describeRoute(route.value, start.value, destination.value, lines.value, places.value)
+	? describeRoute(route.value, start.value, destination.value, lines.value, stops.value)
 	: undefined)
 
 /** The line pointed at in the legend: the others are washed out on the map, unless it is the chosen line already. */
@@ -46,7 +46,7 @@ const highlightedLine = shallowRef<LineId>()
 
 /** The line whose first and last stop are start and destination, marked in the legend. */
 const selectedLineId = computed(() => start.value && destination.value
-	? lineBetween(lines.value, places.value, start.value, destination.value)
+	? lineBetween(lines.value, stops.value, start.value, destination.value)
 	: undefined)
 
 /** Until start and destination are both set, the map tells which one a click sets; not before the lines are there. */
@@ -55,7 +55,7 @@ const mapHint = computed(() => network.value && (!start.value || !destination.va
 /** A line clicked in the legend: start and destination at its first and last stop, in the direction of its route. */
 function chooseLine (lineId: LineId): void {
 	const line = lines.value.find(candidate => candidate.definition.id === lineId)
-	const ends = line && lineEndPoints(line, places.value)
+	const ends = line && lineEndPoints(line, stops.value)
 	if (ends) {
 		chooseBoth(ends.start, ends.destination)
 	}
@@ -68,7 +68,7 @@ const { status: rideStatus, speed: rideSpeed, message: rideMessage, messageShown
 const riding = computed(() => rideStatus.value === 'running' || rideStatus.value === 'paused')
 
 /** The stops along the route, in the order of travel. */
-const routeStops = computed(() => route.value ? stopsAlong(route.value, places.value) : [])
+const routeStops = computed(() => route.value ? stopsAlong(route.value, stops.value) : [])
 
 /** During a ride, the name of the next stop ahead of the vehicle. */
 const upcomingStop = computed(() => {
@@ -105,10 +105,10 @@ const statusText = computed(() => {
 				return ''
 			}
 			// Track used by the lines, each shared stretch counted once (the depot track is not part of a line).
-			const { network: graph, lines: resolved, places } = model.value
+			const { network: graph, lines: resolved, stops } = model.value
 			const edgeIds = new Set(resolved.flatMap(line => line.path.edgeIds))
 			const meters = [...edgeIds].reduce((sum, edgeId) => sum + itemAt(graph.edges, edgeId).lengthMeters, 0)
-			return `Stadtbahnnetz geladen: ${String(resolved.length)} Linien auf ${formatDistance(meters)} Strecke, ${String(places.length)} Haltestellen.`
+			return `Stadtbahnnetz geladen: ${String(resolved.length)} Linien auf ${formatDistance(meters)} Strecke, ${String(stops.length)} Haltestellen.`
 		}
 	}
 })
@@ -233,7 +233,7 @@ function retry (): void {
 			<MapView
 				:network="network"
 				:lines="lines"
-				:places="places"
+				:stops="stops"
 				:start="start"
 				:destination="destination"
 				:route="route"
@@ -271,7 +271,7 @@ function retry (): void {
 				</div>
 				<RouteForm
 					v-model:click-target="clickTarget"
-					:places="places"
+					:stops="stops"
 					:start="start"
 					:destination="destination"
 					:message="selectionMessage"

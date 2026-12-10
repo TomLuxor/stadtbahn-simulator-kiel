@@ -4,17 +4,17 @@ import { describe, expect, it } from 'vitest'
 
 import type { LineDefinition, LineId } from '@/data/lines'
 
-import { at, farFromPlaces, lines, network, placeById, places } from '@/network/__tests__/kielNetwork'
+import { at, farFromStops, lines, network, stopById, stops } from '@/network/__tests__/kielNetwork'
 import { distanceMeters } from '@/network/geometry'
 import { buildNetwork, itemAt } from '@/network/graph'
 import { resolveLine } from '@/network/lines'
-import { lineEndPoints, pickPoint, placePoint } from '@/network/routePoints'
+import { lineEndPoints, pickPoint, stopPoint } from '@/network/routePoints'
 
 import { describeRoute } from '../describe'
 import { findRoute, type Route } from '../route'
 
 const routeBetween = (from: string, to: string): Route | undefined =>
-	findRoute(network, lines, placeById(from).coordinate, placeById(to).coordinate)
+	findRoute(network, lines, stopById(from).coordinate, stopById(to).coordinate)
 
 const lineIdsOf = (route: Route | undefined): LineId[] => route?.legs.map(leg => leg.lineId) ?? []
 
@@ -35,7 +35,7 @@ describe('routes on the Kiel network', () => {
 
 	it('rides a whole line chosen in the legend without a change, end to end', () => {
 		for (const line of lines) {
-			const ends = lineEndPoints(line, places)
+			const ends = lineEndPoints(line, stops)
 			const route = ends && findRoute(network, lines, ends.start.coordinate, ends.destination.coordinate)
 			expect(lineIdsOf(route)).toEqual([line.definition.id])
 		}
@@ -45,15 +45,15 @@ describe('routes on the Kiel network', () => {
 		const route = routeBetween('wik-kanal', 'juetlandring')
 		expect(lineIdsOf(route)).toEqual(['2', '3'])
 		const change = last(route?.legs[0]?.coordinates ?? [])
-		expect(distanceMeters(change, placeById('andreas-gayk-strasse').coordinate)).toBeLessThan(150)
-		expect(distanceMeters(change, placeById('ziegelteich').coordinate)).toBeLessThan(150)
+		expect(distanceMeters(change, stopById('andreas-gayk-strasse').coordinate)).toBeLessThan(150)
+		expect(distanceMeters(change, stopById('ziegelteich').coordinate)).toBeLessThan(150)
 	})
 
 	it('stays on the first line until it turns off: Rungholtplatz to Krooger Kamp changes at the junction by Karlstal', () => {
 		const route = routeBetween('rungholtplatz', 'krooger-kamp')
 		expect(lineIdsOf(route)).toEqual(['1', '2'])
 		const change = last(route?.legs[0]?.coordinates ?? [])
-		expect(distanceMeters(change, placeById('karlstal').coordinate)).toBeLessThan(50)
+		expect(distanceMeters(change, stopById('karlstal').coordinate)).toBeLessThan(50)
 	})
 
 	it('starts on a junction served by all lines and takes the one line that goes all the way', () => {
@@ -61,15 +61,15 @@ describe('routes on the Kiel network', () => {
 	})
 
 	it('starts between two stops, in the middle of a track', () => {
-		const route = findRoute(network, lines, farFromPlaces(), placeById('wik-kanal').coordinate)
+		const route = findRoute(network, lines, farFromStops(), stopById('wik-kanal').coordinate)
 		expect(lineIdsOf(route)).toEqual(['2'])
 		expect(route?.lengthMeters).toBeGreaterThan(500)
 	})
 
 	// About 2,000 routes, each pair in one direction: the fewest changes are the same both ways.
 	it('connects every pair of stops with at most one change, because all lines share the trunk', { timeout: 30_000 }, () => {
-		for (const [index, from] of places.entries()) {
-			for (const to of places.slice(index + 1)) {
+		for (const [index, from] of stops.entries()) {
+			for (const to of stops.slice(index + 1)) {
 				const route = findRoute(network, lines, from.coordinate, to.coordinate)
 				expect(route?.legs.length, `${from.definition.id} to ${to.definition.id}`).toBeGreaterThanOrEqual(1)
 				expect(route?.legs.length, `${from.definition.id} to ${to.definition.id}`).toBeLessThanOrEqual(2)
@@ -80,8 +80,8 @@ describe('routes on the Kiel network', () => {
 	it('runs without gaps from the start to the destination, the same length in both directions', () => {
 		const route = routeBetween('kurt-schumacher-platz', 'gurlittplatz')
 		const legs = route?.legs ?? []
-		expect(distanceMeters(first(itemAt(legs, 0).coordinates), placeById('kurt-schumacher-platz').coordinate)).toBeLessThan(0.01)
-		expect(distanceMeters(last(itemAt(legs, legs.length - 1).coordinates), placeById('gurlittplatz').coordinate)).toBeLessThan(0.01)
+		expect(distanceMeters(first(itemAt(legs, 0).coordinates), stopById('kurt-schumacher-platz').coordinate)).toBeLessThan(0.01)
+		expect(distanceMeters(last(itemAt(legs, legs.length - 1).coordinates), stopById('gurlittplatz').coordinate)).toBeLessThan(0.01)
 		for (let index = 1; index < legs.length; index++) {
 			expect(first(itemAt(legs, index).coordinates)).toEqual(last(itemAt(legs, index - 1).coordinates))
 		}
@@ -92,7 +92,7 @@ describe('routes on the Kiel network', () => {
 		const route = routeBetween('wik-kanal', 'juetlandring')
 		expect(route).toBeDefined()
 		if (route) {
-			const description = describeRoute(route, placePoint(placeById('wik-kanal')), placePoint(placeById('juetlandring')), lines, places)
+			const description = describeRoute(route, stopPoint(stopById('wik-kanal')), stopPoint(stopById('juetlandring')), lines, stops)
 			// The lines meet between two stops, so the change is named after the stop of each line.
 			expect(description.sentence).toBe('Linie 2 von Wik Kanal bis Andreas-Gayk-Straße / Ziegelteich, dann Linie 3 bis Jütlandring.')
 			expect(description.summary).toMatch(/^\d+,\d km, 1 Umstieg$/)
@@ -101,11 +101,11 @@ describe('routes on the Kiel network', () => {
 	})
 
 	it('calls a point chosen on the map "Startpunkt" in the description, because the form already shows where it is', () => {
-		const start = pickPoint(lines, places, farFromPlaces(), 1)
-		const route = start && findRoute(network, lines, start.coordinate, placeById('wik-kanal').coordinate)
+		const start = pickPoint(lines, stops, farFromStops(), 1)
+		const route = start && findRoute(network, lines, start.coordinate, stopById('wik-kanal').coordinate)
 		expect(start?.kind).toBe('point')
 		if (start && route) {
-			const description = describeRoute(route, start, placePoint(placeById('wik-kanal')), lines, places)
+			const description = describeRoute(route, start, stopPoint(stopById('wik-kanal')), lines, stops)
 			expect(description.sentence).toBe('Linie 2 vom Startpunkt bis Wik Kanal.')
 			expect(description.summary).toMatch(/^\d+,\d km, ohne Umstieg$/)
 		}

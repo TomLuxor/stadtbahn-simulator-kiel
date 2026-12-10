@@ -3,8 +3,8 @@ import { effectScope, nextTick, shallowRef } from 'vue'
 
 import type { RouteDescription } from '@/routing/describe'
 
-import { lines, network, placeById, places } from '@/network/__tests__/kielNetwork'
-import { placePoint } from '@/network/routePoints'
+import { lines, network, stopById, stops } from '@/network/__tests__/kielNetwork'
+import { stopPoint } from '@/network/routePoints'
 import { describeRoute } from '@/routing/describe'
 import { findRoute, type Route } from '@/routing/route'
 
@@ -39,14 +39,14 @@ afterEach(() => {
 })
 
 function setUp (from: string, to: string) {
-	const start = placePoint(placeById(from))
-	const destination = placePoint(placeById(to))
+	const start = stopPoint(stopById(from))
+	const destination = stopPoint(stopById(to))
 	const found = findRoute(network, lines, start.coordinate, destination.coordinate)
 	if (!found) {
 		throw new Error('No route.')
 	}
 	const route = shallowRef<Route | undefined>(found)
-	const description = shallowRef<RouteDescription | undefined>(describeRoute(found, start, destination, lines, places))
+	const description = shallowRef<RouteDescription | undefined>(describeRoute(found, start, destination, lines, stops))
 	const scope = effectScope()
 	const ride = scope.run(() => useRide(route, description, () => false))
 	if (!ride) {
@@ -105,7 +105,7 @@ describe('riding a route', () => {
 		const { ride, route } = setUp('wik-kanal', 'belvedere')
 		ride.start()
 		runFor(2000)
-		route.value = findRoute(network, lines, placeById('wik-kanal').coordinate, placeById('karlstal').coordinate)
+		route.value = findRoute(network, lines, stopById('wik-kanal').coordinate, stopById('karlstal').coordinate)
 		await nextTick()
 		expect(ride.status.value).toBe('idle')
 		expect(ride.view.value).toBeUndefined()

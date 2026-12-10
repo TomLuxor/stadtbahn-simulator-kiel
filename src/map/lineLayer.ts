@@ -77,7 +77,7 @@ function trackDrawings (network: Network, lines: readonly ResolvedLine[]): Track
 	return [...tracks.values()]
 }
 
-/** A layer with the colored lines; the badges at their ends are part of the place layer. */
+/** A layer with the colored lines; the badges at their ends are part of the stop layer. */
 export function createLineLayer (): {
 	layer: VectorLayer
 	showLines: (network: Network, lines: readonly ResolvedLine[]) => void

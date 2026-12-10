@@ -18,7 +18,7 @@ import type { Endpoint } from '@/composables/useRouteSelection'
 import type { LineId } from '@/data/lines'
 import type { Network } from '@/network/graph'
 import type { ResolvedLine } from '@/network/lines'
-import type { ResolvedPlace } from '@/network/places'
+import type { ResolvedStop } from '@/network/stops'
 
 import { LINES } from '@/data/lines'
 import { INITIAL_ZOOM, KIEL_CENTER, MAP_PROJECTION } from '@/map/config'
@@ -26,9 +26,9 @@ import { createControls, createFitControl } from '@/map/controls'
 import { createBackgroundLayer } from '@/map/layers'
 import { createLineLayer } from '@/map/lineLayer'
 import { animationDuration } from '@/map/motion'
-import { createPlaceLayer } from '@/map/placeLayer'
 import { createRouteLayer, DIMMED_LINE_OPACITY } from '@/map/routeLayer'
 import { createSelectionLayer } from '@/map/selectionLayer'
+import { createStopLayer } from '@/map/stopLayer'
 import { dragPoint, isSamePoint, pickPoint, type RoutePoint } from '@/network/routePoints'
 import { findRoute, type Route } from '@/routing/route'
 
@@ -38,7 +38,7 @@ import MapNotice from './MapNotice.vue'
 const props = defineProps<{
 	network: Network | undefined
 	lines: readonly ResolvedLine[]
-	places: readonly ResolvedPlace[]
+	stops: readonly ResolvedStop[]
 	start: RoutePoint | undefined
 	destination: RoutePoint | undefined
 	route: Route | undefined
@@ -70,7 +70,7 @@ const emit = defineEmits<{
  */
 const REVEAL_MARGIN_PIXELS = 16
 
-/** Zoom level while following the vehicle: streets and place names are readable. */
+/** Zoom level while following the vehicle: streets and stop names are readable. */
 const RIDE_ZOOM = 15
 
 /** How far around the start and destination markers a press grabs them, in pixels; more for a fingertip. */
@@ -81,7 +81,7 @@ const mapElement = useTemplateRef<HTMLDivElement>('mapTarget')
 const backgroundLayer = createBackgroundLayer()
 const lineLayer = createLineLayer()
 const routeLayer = createRouteLayer()
-const placeLayer = createPlaceLayer()
+const stopLayer = createStopLayer()
 const selectionLayer = createSelectionLayer()
 let map: OlMap | undefined
 
@@ -223,14 +223,14 @@ function showNetwork (): void {
 		return
 	}
 	lineLayer.showLines(props.network, props.lines)
-	placeLayer.showPlaces(props.places, props.lines)
+	stopLayer.showStops(props.stops, props.lines)
 	fitNetwork()
 }
 
 /** What a click at `coordinate` would choose at the current zoom. */
 function pointAt (coordinate: Coordinate): RoutePoint | undefined {
 	const resolution = map?.getView().getResolution()
-	return resolution === undefined ? undefined : pickPoint(props.lines, props.places, coordinate, resolution)
+	return resolution === undefined ? undefined : pickPoint(props.lines, props.stops, coordinate, resolution)
 }
 
 /** Pans the map to a newly chosen point if it is outside the visible part or close to its edge. */
@@ -248,7 +248,7 @@ function reveal (point: RoutePoint | undefined): void {
 }
 
 // After rendering, so that the hint that comes with the network is there to make room for.
-watch(() => [props.network, props.lines, props.places], showNetwork, { flush: 'post' })
+watch(() => [props.network, props.lines, props.stops], showNetwork, { flush: 'post' })
 
 /** Zooms to the whole route, or as far as needed to show it. */
 function fitRoute (duration = animationDuration(600)): void {
@@ -271,7 +271,7 @@ function drawSelection (start: RoutePoint | undefined, destination: RoutePoint |
 	const changes = (route?.legs ?? []).slice(1).map(leg => leg.coordinates[0]).filter(coordinate => coordinate !== undefined)
 	selectionLayer.showSelection(start, destination, changes)
 	// A station with a pin on it changes a little, also while a pin is dragged over it and snaps.
-	placeLayer.markChosen([start, destination].filter((point): point is RoutePoint => point?.kind === 'place').map(point => point.id))
+	stopLayer.markChosen([start, destination].filter((point): point is RoutePoint => point?.kind === 'stop').map(point => point.id))
 	routeLayer.showRoute(route)
 	dimLines(route)
 }
@@ -287,7 +287,7 @@ const RECEDED_OPACITY = 0.4
 function showHighlight (): void {
 	const lineId = props.highlightedLine
 	lineLayer.highlight(lineId)
-	placeLayer.highlight(lineId)
+	stopLayer.highlight(lineId)
 	dimLines(props.route)
 	const receded = lineId !== undefined && props.route !== undefined && props.ride === undefined
 	routeLayer.layer.setOpacity(receded ? RECEDED_OPACITY : 1)
@@ -347,7 +347,7 @@ function previewDrag (pixel: readonly number[]): void {
 	if (!drag || !tip || !props.network || resolution === undefined) {
 		return
 	}
-	const point = dragPoint(props.lines, props.places, tip, resolution)
+	const point = dragPoint(props.lines, props.stops, tip, resolution)
 	const other = drag.endpoint === 'start' ? props.destination : props.start
 	// Where the other endpoint is, the marker stops, as a choice there would be refused.
 	if (!point || point.id === drag.point?.id || (other && isSamePoint(point, other))) {
@@ -466,7 +466,7 @@ onMounted(() => {
 		// tabindex; in an app that is all map, it should react at once. Marker dragging comes last, so it sees a
 		// press before panning does.
 		interactions: defaultInteractions().extend([markerDrag]),
-		layers: [backgroundLayer, lineLayer.layer, routeLayer.layer, placeLayer.layer, selectionLayer.layer],
+		layers: [backgroundLayer, lineLayer.layer, routeLayer.layer, stopLayer.layer, selectionLayer.layer],
 		view: new View({
 			projection: MAP_PROJECTION,
 			center: fromLonLat(KIEL_CENTER, MAP_PROJECTION),
@@ -637,7 +637,7 @@ onBeforeUnmount(() => {
 .map-view :deep(.ol-rotate button),
 .map-view :deep(.app-fit button) {
 	display: grid;
-	place-items: center;
+	stop-items: center;
 	width: 44px;
 	height: 44px;
 	margin: 0;

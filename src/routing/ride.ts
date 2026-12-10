@@ -1,6 +1,6 @@
 import type { Coordinate } from 'ol/coordinate'
 
-import type { ResolvedPlace } from '@/network/places'
+import type { ResolvedStop } from '@/network/stops'
 
 import { closestPosition, distanceMeters, pairs } from '@/network/geometry'
 import { itemAt } from '@/network/graph'
@@ -124,27 +124,27 @@ export interface RouteStop {
 const ON_LEG_METERS = 1
 
 /** The stops the route passes, in the order of travel: every stop of a leg's line on that leg, each once. */
-export function stopsAlong (route: Route, places: readonly ResolvedPlace[]): RouteStop[] {
-	const stops: RouteStop[] = []
+export function stopsAlong (route: Route, stops: readonly ResolvedStop[]): RouteStop[] {
+	const along: RouteStop[] = []
 	let legStart = 0
 	for (const leg of route.legs) {
 		const cumulative = measures(leg)
-		const onLeg = places.flatMap(place => {
-			if (!place.lineIds.includes(leg.lineId) || stops.some(stop => stop.id === place.definition.id)) {
+		const onLeg = stops.flatMap(stop => {
+			if (!stop.lineIds.includes(leg.lineId) || along.some(known => known.id === stop.definition.id)) {
 				return []
 			}
-			const position = closestPosition(leg.coordinates, place.coordinate)
+			const position = closestPosition(leg.coordinates, stop.coordinate)
 			if (position.distanceMeters > ON_LEG_METERS) {
 				return []
 			}
 			const segmentStart = itemAt(cumulative, position.segment)
 			const meters = segmentStart + position.fraction * (itemAt(cumulative, position.segment + 1) - segmentStart)
-			return [{ id: place.definition.id, name: place.definition.name, meters: legStart + meters }]
+			return [{ id: stop.definition.id, name: stop.definition.name, meters: legStart + meters }]
 		})
-		stops.push(...onLeg.sort((a, b) => a.meters - b.meters))
+		along.push(...onLeg.sort((a, b) => a.meters - b.meters))
 		legStart += leg.lengthMeters
 	}
-	return stops
+	return along
 }
 
 /** A stop this little ahead of the vehicle counts as reached: the vehicle stands at it. */

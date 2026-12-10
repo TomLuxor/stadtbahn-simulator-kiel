@@ -4,14 +4,14 @@ import { readFileSync } from 'node:fs'
 import { fromLonLat } from 'ol/proj'
 
 import { LINES } from '@/data/lines'
-import { PLACES } from '@/data/places'
+import { STOPS } from '@/data/stops'
 import { MAP_PROJECTION } from '@/map/config'
 
 import { planarDistance } from '../geometry'
 import { buildNetwork, itemAt } from '../graph'
 import { resolveLine } from '../lines'
-import { resolvePlace } from '../places'
 import { readSections, sectionParts } from '../sections'
+import { resolveStop } from '../stops'
 
 /** Longitude and latitude to map coordinates; at Kiel, 0.001° is about 65 m east-west and 111 m north-south. */
 export const at = (lon: number, lat: number): Coordinate => fromLonLat([lon, lat], MAP_PROJECTION)
@@ -21,15 +21,15 @@ const data: unknown = JSON.parse(readFileSync(new URL('../../data/trassenabschni
 export const sections = readSections(data, MAP_PROJECTION)
 export const network = buildNetwork(sectionParts(sections))
 export const lines = LINES.map(line => resolveLine(network, line))
-export const places = PLACES.map(place => resolvePlace(lines, place))
+export const stops = STOPS.map(stop => resolveStop(lines, stop))
 
 /** The coordinate of line 2 farthest from every stop (between Nelkenweg and Weinberg). */
-export function farFromPlaces (): Coordinate {
+export function farFromStops (): Coordinate {
 	const line = itemAt(lines, 1)
 	let best = itemAt(line.coordinates, 0)
 	let bestDistance = 0
 	for (const coordinate of line.coordinates) {
-		const distance = Math.min(...places.map(place => planarDistance(place.coordinate, coordinate)))
+		const distance = Math.min(...stops.map(stop => planarDistance(stop.coordinate, coordinate)))
 		if (distance > bestDistance) {
 			best = coordinate
 			bestDistance = distance
@@ -38,10 +38,10 @@ export function farFromPlaces (): Coordinate {
 	return best
 }
 
-export function placeById (id: string): (typeof places)[number] {
-	const place = places.find(candidate => candidate.definition.id === id)
-	if (!place) {
-		throw new Error(`No place ${id}.`)
+export function stopById (id: string): (typeof stops)[number] {
+	const stop = stops.find(candidate => candidate.definition.id === id)
+	if (!stop) {
+		throw new Error(`No stop ${id}.`)
 	}
-	return place
+	return stop
 }

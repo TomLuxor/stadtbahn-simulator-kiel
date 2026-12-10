@@ -1,10 +1,10 @@
 import type { Coordinate } from 'ol/coordinate'
 
 /**
- * A planned stop, which keyboard and screen reader users can choose as start or destination. In the code a
- * stop is a place: a named point on the network. Which lines serve it is computed, not stored.
+ * A planned stop, which keyboard and screen reader users can choose as start or destination: a named point on
+ * the network. Which lines serve it is computed, not stored.
  */
-export interface PlaceDefinition {
+export interface StopDefinition {
 	readonly id: string
 	readonly name: string
 	/** Longitude and latitude; the stop is moved onto the nearest line. */
@@ -18,7 +18,7 @@ export interface PlaceDefinition {
  * of the planned stops (data/haltestellen, December 2026). Written by scripts/stops.mjs, which merges the two
  * platforms of a stop into one point between them and corrects a few names; change the script, not this file.
  */
-export const PLACES: readonly PlaceDefinition[] = [
+export const STOPS: readonly StopDefinition[] = [
 	{ id: 'wik-kanal', name: 'Wik Kanal', coordinate: [10.13154, 54.36548] },
 	{ id: 'rungholtplatz', name: 'Rungholtplatz', coordinate: [10.07712, 54.36117] },
 	{ id: 'auberg', name: 'Auberg', coordinate: [10.13101, 54.36100] },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { lines, network, placeById } from '@/network/__tests__/kielNetwork'
+import { lines, network, stopById } from '@/network/__tests__/kielNetwork'
 import { closestPosition, distanceMeters, polylineLengthMeters } from '@/network/geometry'
 import { itemAt } from '@/network/graph'
 
@@ -8,7 +8,7 @@ import { advanceRide, CHANGE_STOP_MS, DEPARTURE_MS, type RideOptions, ridePositi
 import { findRoute, type Route } from '../route'
 
 function wikKanalToJuetlandring (): Route {
-	const route = findRoute(network, lines, placeById('wik-kanal').coordinate, placeById('juetlandring').coordinate)
+	const route = findRoute(network, lines, stopById('wik-kanal').coordinate, stopById('juetlandring').coordinate)
 	if (route?.legs.length !== 2) {
 		throw new Error('Expected two legs from Wik Kanal to Jütlandring.')
 	}
@@ -49,7 +49,7 @@ describe('the ride', () => {
 		expect(arrival.arrived).toBe(true)
 		const seconds = (states.length - 1) * FRAME_MS / 1000
 		expect(seconds).toBeCloseTo((DEPARTURE_MS + CHANGE_STOP_MS) / 1000 + route.lengthMeters / continuous.metersPerSecond, 0)
-		expect(distanceMeters(ridePosition(route, arrival).coordinate, placeById('juetlandring').coordinate)).toBeLessThan(0.01)
+		expect(distanceMeters(ridePosition(route, arrival).coordinate, stopById('juetlandring').coordinate)).toBeLessThan(0.01)
 	})
 
 	it('stops at the change of line, where the first leg ends', () => {
